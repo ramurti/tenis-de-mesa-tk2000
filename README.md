@@ -2,15 +2,15 @@
 
 Um jogo de tênis de mesa original para o TK2000 (64K), feito do zero: o desenho, os jogadores, os
 sons e a tela de título são criados aqui, escolhidos pelo dono do projeto entre opções A/B/C.
-Projeto pessoal, repositório privado.
+Repositório público (todo o código e as imagens são deste projeto).
 
-**Referências** (fora deste repositório):
-- `~/code/tk2000/ref-pingpong-py`: uma versão em Python de um tênis de mesa de MSX. Serve só para
-  entender a mecânica geral do gênero: a bola tem profundidade, lado e altura e é projetada na
-  tela; a raquete acompanha a bola; saque, troca de bola, cortada. Nada dela (imagens, sons,
-  tabelas, desenho da tela, código) entra neste jogo.
-- `~/code/tk2000/tennis-tk2000`: o porte do Tennis, do mesmo dono. Dele reaproveitamos a parte de
-  máquina (ver abaixo); a lógica do jogo dele é da Activision e fica de fora.
+**Referências** (não estão neste repositório):
+- Uma versão em Python de um tênis de mesa de MSX serviu só para entender a mecânica geral do
+  gênero: a bola tem profundidade, lado e altura e é projetada na tela; a raquete acompanha a bola;
+  saque, troca de bola, cortada. Nada dela (imagens, sons, tabelas, desenho da tela, código) entra
+  neste jogo.
+- O porte do Tennis para o TK2000, do mesmo autor (privado): dele vem a parte de máquina (ver
+  abaixo); a lógica do jogo dele é da Activision e fica de fora.
 
 ## O que se reaproveita do porte do Tennis
 
