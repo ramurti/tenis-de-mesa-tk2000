@@ -143,6 +143,5 @@ OBSERVAÇÕES
 
 - A velocidade foi ajustada no emulador. Num TK2000 de verdade o jogo deve rodar um pouco mais
   devagar (uns 7%).
-- O som (por enquanto) são cliques simples: a raquete, o pingo na mesa, a rede e um bipe a
-  cada ponto.
+- O som: um clique na raquete, no pingo na mesa e na rede, e um bipe a cada ponto.
 - Código e ferramentas: https://github.com/ramurti/tenis-de-mesa-tk2000

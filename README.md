@@ -99,8 +99,8 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
   longe demais para o lado (as curtas e anguladas, sobretudo a cortada para trás), mira mais para o
   meio (antes, 1-4% das bolas boas dele eram impossíveis de alcançar; agora nenhuma em 3780 testes).
 - [x] **7. Regras e placar**.
-- [ ] **8. Som**: hoje cliques provisórios (raquete, pingo, rede, bipe de ponto). Falta: as opções
-  A/B/C de cada som.
+- [x] **8. Som**: cliques na raquete, no pingo e na rede, bipe a cada ponto; aprovados pelo dono
+  como estão (06/12/2026).
 - [ ] **9. Título e menus**: título com nível, dica e velocidade. Falta: demonstração quando
   ninguém joga.
 - [ ] **10. Entrega**: disco, fita, WAV (conferido de volta contra a fita: 62 blocos iguais) e
