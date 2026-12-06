@@ -32,7 +32,14 @@ def to_tk(im):
     """Nomes de cor por pixel -> bytes do TK2000 (192 x 40). Branco e preto valem por pixel; as
     cores valem pelo par (o bit do pixel é o do lado dele no par). A paleta do byte: a da maioria
     das cores dele (vermelho/ciano ganham se forem ao menos 1/4, senão somem)."""
+    im = im.copy()
     px = im.load()
+    # branco fino não existe sobre cor nem sem franja sobre preto: um pixel branco enche o par dele
+    # (é como as imagens do jogo serão desenhadas: em pares, a partir de x par)
+    for y in range(192):
+        for x in range(0, 280, 2):
+            if IDX['white'] in (px[x, y], px[x + 1, y]):
+                px[x, y] = px[x + 1, y] = IDX['white']
     lines = []
     for y in range(192):
         row = []
@@ -199,7 +206,7 @@ def vista_c():
     nl, nr = proj(-1.12, 0.5), proj(1.12, 0.5)
     nh = proj(1.12, 0.5, 0.10)[1]
     d.rectangle((nl[0], nh, nr[0], nl[1]), fill=IDX['black'])
-    for xx in range(int(nl[0]), int(nr[0]) + 1, 2):
+    for xx in range(int(nl[0]) // 4 * 4, int(nr[0]) + 1, 4):
         d.line((xx, nh + 1, xx, nl[1]), fill=IDX['white'])
     for yy in range(int(nh) + 2, int(nl[1]), 2):
         d.line((nl[0], yy, nr[0], yy), fill=IDX['black'])

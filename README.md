@@ -31,7 +31,7 @@ Cada etapa é construída, testada no emulador sem janela e mostrada (capturas, 
 da próxima. As escolhas de aparência e som são sempre apresentadas como opções A/B/C.
 
 - [x] **0. Projeto**: pastas, ferramentas (cc65, py65, Pillow, o executor sem janela), git.
-- [ ] **1. A vista** (a escolha mais importante, define o resto). Maquetes no tamanho e nas cores
+- [x] **1. A vista**: **C**, escolhida em 05/12/2026. (a escolha mais importante, define o resto). Maquetes no tamanho e nas cores
   reais do TK2000 (280×192, 6 cores, limite a cada 7 pixels), `tools/maquete.py` ->
   `build/vistas.png` (o jogo de MSX usa uma vista do tipo C):
   - A: **de lado**: a mesa vista de lado, um jogador em cada ponta; a bola só tem distância e
@@ -40,7 +40,8 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
     outro embaixo, a bola com sombra mostrando a altura. Reaproveita mais do Tennis.
   - C: **por trás do jogador, em perspectiva**: a mesa afunila para o fundo, o adversário menor
     lá atrás. A mais bonita e a mais cara (contas de perspectiva por tabela).
-- [ ] **2. A aparência**: cores da mesa, da rede, do chão e dos jogadores; o desenho dos jogadores
+- [ ] **2. A aparência** (`tools/cores.py` -> `build/cores.png`: os esquemas de cor; regra do
+  TK2000: linha branca sobre cor só com 2 pixels, alinhada aos pares, senão some ou franja): cores da mesa, da rede, do chão e dos jogadores; o desenho dos jogadores
   (e quantos quadros de animação: parado, golpe de direita, de esquerda, saque); o placar. Opções
   A/B/C para cada uma.
 - [ ] **3. A física em Python**: um modelo do jogo com a mesma aritmética inteira que o 6502 vai
