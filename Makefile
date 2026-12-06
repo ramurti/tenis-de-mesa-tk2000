@@ -32,3 +32,9 @@ jogo: build/tenis.ct2 build/tenis.dsk
 # a lógica do TK2000 contra o modelo, quadro a quadro (py65)
 confere:
 	$(PY) tools/confere.py
+
+# a entrega: disco, fita e o WAV da fita (conferido de volta contra a fita)
+dist: build/tenis.ct2 build/tenis.dsk
+	cp build/tenis.ct2 build/tenis.dsk dist/
+	python3 tools/ct2wav.py dist/tenis.ct2 dist/tenis.wav
+	python3 tools/wavcheck.py dist/tenis.wav dist/tenis.ct2

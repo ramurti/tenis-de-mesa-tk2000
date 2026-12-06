@@ -27,8 +27,9 @@ Repositório público (todo o código e as imagens são deste projeto).
 
 ## Como jogar (a primeira versão, 06/12/2026)
 
-`dist/tenis.dsk` (disco: no emulador, Insert disk e `CALL 49408`) ou `dist/tenis.ct2` (fita: `LOADT`
-e Play; ~85 s num TK2000 de verdade). Ao ligar, o título aparece e o programa monta as imagens
+`dist/tenis.dsk` (disco: no emulador, Insert disk e `CALL 49408`), `dist/tenis.ct2` (fita: `LOADT`
+e Play) ou `dist/tenis.wav` (a fita em áudio para um TK2000 de verdade, 1 min 41 s). Instruções
+completas para quem joga: `dist/INSTRUCOES.txt`. Ao ligar, o título aparece e o programa monta as imagens
 (~5 s). No título: **1-5** o nível, **D** liga/desliga a dica (o anel na bola; ligada nos níveis 1
 e 2), **V** a velocidade do andar (lenta, normal, rápida), **ESPAÇO** joga.
 
@@ -100,8 +101,8 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
   A/B/C de cada som.
 - [ ] **9. Título e menus**: título com nível, dica e velocidade. Falta: demonstração quando
   ninguém joga.
-- [ ] **10. Entrega**: fita e disco em `dist/`. Falta: o WAV para o TK2000 de verdade e o teste
-  no aparelho.
+- [ ] **10. Entrega**: disco, fita, WAV (conferido de volta contra a fita: 62 blocos iguais) e
+  instruções em `dist/` (`make dist`). Falta: o teste no aparelho.
 
 ## Riscos
 

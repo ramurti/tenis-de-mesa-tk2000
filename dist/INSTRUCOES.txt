@@ -1,0 +1,148 @@
+TÊNIS DE MESA para o TK2000
+===========================
+
+Um jogo de tênis de mesa: você contra o computador, a mesa vista de trás de você, em
+perspectiva. Cinco níveis, partidas de melhor de 3 sets.
+
+Precisa de um TK2000 de 64K (o jogo usa a memória sob a ROM). Funciona no emulador do TK2000
+(https://github.com/ramurti/emulador-tk2000) e num TK2000 de verdade.
+
+
+ARQUIVOS
+--------
+
+  tenis.dsk   disco (interface de disco do TK2000)
+  tenis.ct2   fita, para o emulador
+  tenis.wav   a mesma fita em áudio, para um TK2000 de verdade (1 min 41 s)
+
+
+COMO CARREGAR
+-------------
+
+No emulador, pelo disco (o mais rápido):
+  1. Abra o emulador com o disco: tk2000 tenis.dsk
+     (ou, no menu F2, "Insert disk" e escolha tenis.dsk).
+  2. Escolha "Start" no menu (ENTER) para ligar o TK2000.
+  3. Digite CALL 49408 e aperte RETURN.
+
+No emulador, pela fita:
+  1. No menu F2, "Insert tape" e escolha tenis.ct2.
+  2. Digite LOADT e aperte RETURN.
+  3. Aperte F6 (Play tape). O jogo começa sozinho quando termina de carregar.
+
+Num TK2000 de verdade, pela fita:
+  1. Ligue a saída de áudio do computador (ou do celular) na entrada de fita do TK2000.
+  2. Digite LOADT e aperte RETURN.
+  3. Toque tenis.wav com o volume alto. Leva 1 min 41 s; o jogo começa sozinho.
+  Se der erro de leitura, tente outro volume.
+
+Num TK2000 de verdade, pelo disco: com a interface de disco, digite CALL 49408.
+
+Ao começar, a tela de título aparece e o jogo prepara as imagens por uns 5 segundos; depois
+disso as teclas respondem.
+
+
+A TELA DE TÍTULO
+----------------
+
+  1 a 5    o nível (veja NÍVEIS)
+  D        a dica: SIM ou NAO (veja A DICA)
+  V        a velocidade do andar: LENTA, NORMAL ou RAPIDA
+  ESPAÇO   começa a partida
+
+Ao escolher um nível, a dica volta para o padrão dele (ligada nos níveis 1 e 2, desligada nos
+outros); aperte D depois para trocar.
+
+
+AS TECLAS NO JOGO
+-----------------
+
+  ← →             andar (devagar com um toque; segurando, acelera)
+  ESPAÇO          bater na bola
+  ← ou → + ESPAÇO a bola vai para esse lado
+  ↑ + ESPAÇO      cortada: uma bola rápida (só numa bola alta)
+  ↓ + ESPAÇO      bola cortada para trás: mais lenta e baixa
+  D               liga ou desliga a dica
+  P               pausa (P de novo continua)
+  RETURN          volta para a tela de título
+
+Com um controle (gamepad), no emulador versão 1.3 ou mais nova:
+  cruz ou alavanca esquerda = as setas; A, B, X, Y e os botões de ombro = ESPAÇO;
+  START = RETURN; BACK (SELECT) = o menu do emulador.
+
+
+O SAQUE
+-------
+
+Quando é a sua vez de sacar, a bola fica na sua mão (você pode andar antes de sacar):
+  1. ESPAÇO joga a bola para cima.
+  2. ESPAÇO de novo, quando ela estiver descendo, bate.
+  Segure ← ou → ao bater para mandar o saque para esse lado.
+Se você deixar a bola cair sem bater, ela volta para a sua mão e você saca de novo.
+
+O saque tem de pingar primeiro do seu lado da mesa e depois do lado do computador (o jogo faz
+isso sozinho). O computador saca da mesma forma quando é a vez dele.
+
+
+COMO REBATER
+------------
+
+- A bola tem de pingar uma vez do seu lado antes de você bater.
+- A raquete vai sozinha para o lado em que a bola vem (direita ou esquerda do corpo). Ande até
+  a RAQUETE ficar no caminho da bola: uma bola bem no meio do corpo passa.
+- A sombra preta mostra onde a bola vai pingar: olhe a sombra para se posicionar cedo.
+- Aperte ESPAÇO quando a bola chega na borda da mesa, perto de você. Apertar um pouco antes
+  também vale: o golpe ainda pega a bola por alguns instantes. Mas um golpe muito adiantado
+  passa no vazio, e você precisa de um momento para golpear de novo.
+- Bater bem na hora manda a bola funda (mais difícil para o computador); adiantado ou atrasado,
+  ela cai mais perto da rede.
+
+
+A DICA
+------
+
+Com a dica ligada, um anel branco aparece em volta da bola um pouco antes da hora de bater,
+quando a sua raquete está no caminho dela. Apertar ESPAÇO assim que o anel aparece acerta a
+bola. Se o anel não aparece, a raquete não está no lugar: ande.
+
+
+NÍVEIS
+------
+
+  1   o computador anda devagar, erra bastante e não corta; a sua janela de batida é larga
+      e a raquete alcança um pouco mais; dica ligada
+  2   o computador é um pouco melhor; janela ainda larga; dica ligada
+  3   o computador anda mais rápido, erra menos e às vezes corta uma bola alta; dica desligada
+  4   o computador quase não erra e corta mais; janela mais estreita
+  5   o mais difícil: o computador é rápido e preciso e corta bastante; a janela mais estreita
+
+Em testes com um jogador que reage como uma pessoa, ele ganhou uns 90% dos pontos no nível 1,
+70% no 2, 55% no 3, 33% no 4 e 20% no 5.
+
+
+AS REGRAS
+---------
+
+- Um set vai a 11 pontos, com 2 de vantagem (12-10, 13-11...). Ganha a partida quem vencer 2
+  sets.
+- O saque troca a cada 2 pontos; a partir de 10-10, a cada ponto.
+- Você perde o ponto se a sua bola:
+    - não pingar do lado do computador (fora, ou na rede),
+    - pingar do seu próprio lado depois que você bateu,
+    - ou se você não rebater uma bola que pingou do seu lado (ou deixar pingar duas vezes).
+  O mesmo vale para o computador.
+
+O placar, no alto: VOCE (os seus pontos no set), os sets (você - computador) e CPU (os pontos
+do computador).
+
+No fim da partida aparece quem ganhou; ESPAÇO volta para a tela de título.
+
+
+OBSERVAÇÕES
+-----------
+
+- A velocidade foi ajustada no emulador. Num TK2000 de verdade o jogo deve rodar um pouco mais
+  devagar (uns 7%).
+- O som (por enquanto) são cliques simples: a raquete, o pingo na mesa, a rede e um bipe a
+  cada ponto.
+- Código e ferramentas: https://github.com/ramurti/tenis-de-mesa-tk2000
