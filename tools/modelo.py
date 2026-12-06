@@ -74,6 +74,7 @@ SHOTS = {
     'chop': (52, 34 * U, -1),
 }
 AIM_X = 26 * U                    # para onde vai a bola com ← ou →
+SAFE_X = 36 * U                   # as bolas do computador chegam ao seu lado até aqui (ao alcance)
 
 # o computador por nível: velocidade, erro na previsão (o desvio é (r - 128) * erro, até ±erro/2
 # unidades), chance de errar (/256), chance de cortar uma bola alta (/256)
@@ -294,6 +295,15 @@ class Game:
         b.vz = div(tz - b.z, t)
         b.vx = div(aim_x - b.x, t)
         b.vh = div(-b.h, t) + (g * (t - 1) >> 1)
+        if who == 1:
+            # o computador não manda bola impossível: se ela chegaria ao seu ponto de batida longe
+            # demais para o lado (as curtas e anguladas), mira mais para o meio
+            for _ in range(3):
+                x = self.predict_x(0)
+                if x is None or abs(x) <= SAFE_X:
+                    break
+                aim_x = -(abs(aim_x) >> 1) if aim_x < 0 else aim_x >> 1
+                b.vx = div(aim_x - b.x, t)
         b.live = True
         self.last_hit = who
         self.bounces = 0

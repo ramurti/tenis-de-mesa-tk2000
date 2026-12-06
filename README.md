@@ -95,7 +95,9 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
 - [x] **4. O motor de desenho no TK2000**.
 - [x] **5. A lógica no TK2000**: 0 diferenças contra o modelo.
 - [x] **6. O adversário do computador**: prevê onde a bola vai, anda até lá com erro, às vezes erra
-  ou corta; 5 níveis.
+  ou corta; 5 níveis. Não manda bola impossível: se a bola chegaria ao seu ponto de batida
+  longe demais para o lado (as curtas e anguladas, sobretudo a cortada para trás), mira mais para o
+  meio (antes, 1-4% das bolas boas dele eram impossíveis de alcançar; agora nenhuma em 3780 testes).
 - [x] **7. Regras e placar**.
 - [ ] **8. Som**: hoje cliques provisórios (raquete, pingo, rede, bipe de ponto). Falta: as opções
   A/B/C de cada som.

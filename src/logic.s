@@ -32,6 +32,7 @@ CPU_MAX     = 50 * U
 TOSS_VH     = 563
 SWING       = 14
 AIM_X       = 26 * U
+SAFE_X      = 36 * U        ; as bolas do computador chegam ao seu lado até aqui (ao alcance)
 
 ; estados
 ST_SERVE    = 0
@@ -119,6 +120,8 @@ space_:     .res 1
 kind_:      .res 1
 aim_:       .res 2
 qual_:      .res 1
+shotT:      .res 1          ; Shoot: o tempo de voo T (PredictX usa pcnt_)
+tries:      .res 1
 
         .code
 
@@ -529,8 +532,36 @@ Shoot:
 :       ldx     kind_
         lda     ShotT,x
         sta     pcnt_               ; t
+        sta     shotT
         jsr     SolveFlight
+        lda     who_                ; o computador não manda bola impossível: se ela chegaria ao
+        beq     @go                 ; seu ponto de batida longe demais para o lado, mira mais
+        lda     #3                  ; para o meio (até 3 vezes)
+        sta     tries
+@try:   lda     #0
+        sta     who_
+        jsr     PredictX
         lda     #1
+        sta     who_
+        bcc     @go                 ; (não chega em jogo: o erro é dele)
+        jsr     Abs16t1
+        blei    t1, SAFE_X, @go
+        lda     aim_+1              ; aim = aim / 2 (magnitude e sinal)
+        bpl     @pos
+        neg     aim_
+        lsr     aim_+1
+        ror     aim_
+        neg     aim_
+        jmp     @half
+@pos:   lsr     aim_+1
+        ror     aim_
+@half:  sub3    t1, aim_, bx
+        ldx     shotT
+        jsr     Div
+        mov     bvx, t1
+        dec     tries
+        bne     @try
+@go:    lda     #1
         sta     blive
         lda     who_
         sta     lasthit

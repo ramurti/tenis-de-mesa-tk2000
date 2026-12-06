@@ -312,10 +312,8 @@ GameLoop:
         lda     events
         and     #EV_HIT
         beq     :+
-        lda     lasthit
-        bne     :+
-        lda     #<PREDICT8          ; você bateu: o computador previu a bola
-        ldx     #>PREDICT8
+        lda     #<PREDICT8          ; uma batida: uma previsão (você bateu: o computador prevê para
+        ldx     #>PREDICT8          ; onde ir; ele bateu: confere se a bola está ao seu alcance)
         jsr     AddDebt
 :       jsr     Sounds
         lda     debt+1              ; atrasado: sem desenho neste quadro
