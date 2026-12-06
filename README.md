@@ -48,7 +48,12 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
   TK2000: linha branca sobre cor só com 2 pixels, alinhada aos pares, senão some ou franja): cores da mesa, da rede, do chão e dos jogadores; o desenho dos jogadores
   (e quantos quadros de animação: parado, golpe de direita, de esquerda, saque); o placar. Opções
   A/B/C para cada uma.
-- [ ] **3. A física em Python** (`tools/modelo.py`; jogável: `tools/prototipo.py`): um modelo do jogo com a mesma aritmética inteira que o 6502 vai
+- [ ] **3. A física em Python** (`tools/modelo.py`; jogável: `tools/prototipo.py`; um jogador de
+  teste que joga como uma pessoa, só com as teclas, com reação e erro: `tools/robo.py`, que mede
+  quantos pontos ele ganha em cada nível). Decidido com o dono (06/12/2026): a batida é pela
+  raquete (que troca de lado sozinha); 5 níveis; a dica (anel na bola, Ctrl+N) ligada nos níveis
+  1 e 2 e aparecendo um pouco antes da hora; apertar um pouco antes vale (o golpe ainda pega a
+  bola por alguns quadros); o andar acelera; joystick no protótipo. Sem o modo só-raquete. um modelo do jogo com a mesma aritmética inteira que o 6502 vai
   usar (8 e 16 bits): gravidade, pingo na mesa, rede, golpe (o momento da batida decide o ângulo;
   cortada e bola com efeito), fora. Jogável no PC para acertar a sensação antes de ir para o
   TK2000. É a referência da etapa 5.

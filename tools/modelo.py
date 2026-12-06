@@ -36,14 +36,20 @@ CPU_Z = 150 * U                   # e o do computador
 HIT_Z = -5 * U                    # o ponto ideal da batida (você); o do computador é espelhado
 HIT_WIN_NEAR, HIT_WIN_FAR = -16 * U, 6 * U   # a janela da batida em z (o computador)
 REACH = 16 * U                    # alcance para o lado (o computador, a partir do corpo)
-# você: a batida é pela raquete. Com o jogador, a raquete fica RACKET_OFF ao lado do corpo, do
-# lado em que a bola vem (troca sozinha), e acerta a bola até RACKET_R do centro dela; só com a
-# raquete (sem o jogador), a raquete grande é o próprio alvo, BIG_RACKET_R
+# você: a batida é pela raquete. A raquete fica RACKET_OFF ao lado do corpo, do lado em que a
+# bola vem (troca sozinha), e acerta a bola até RACKET_R do centro dela
 RACKET_OFF = 7 * U
 RACKET_R = 7 * U
-BIG_RACKET_R = 6 * U
-# você por nível: janela da batida em z (perto, longe), quadros de um golpe no vazio, alcance extra
-YOU_LEVELS = {1: (-24 * U, 12 * U, 8, 2 * U), 2: (-16 * U, 6 * U, 14, 0), 3: (-16 * U, 6 * U, 14, 0)}
+# você por nível: janela da batida em z (perto, longe), quadros de recuperação de um golpe no
+# vazio, alcance extra, quadros em que o golpe ainda pega a bola (apertar um pouco antes vale; é
+# também quanto a dica aparece antes), dica ligada no começo
+YOU_LEVELS = {
+    1: (-24 * U, 12 * U, 8, 2 * U, 12, True),
+    2: (-20 * U, 9 * U, 10, 1 * U, 10, True),
+    3: (-18 * U, 8 * U, 12, 1 * U, 9, False),
+    4: (-17 * U, 7 * U, 13, 0, 7, False),
+    5: (-16 * U, 6 * U, 14, 0, 6, False),
+}
 # o andar: começa devagar e acelera enquanto a seta fica apertada (início, máximo, aceleração por
 # quadro, 8.8); três ajustes
 MOVES = {'lenta': (154, 358, 12), 'normal': (205, 512, 20), 'rapida': (256, 666, 28)}
@@ -58,13 +64,20 @@ RECIP = [0] + [(65536 + t // 2) // t for t in range(1, 128)]
 # medida da rede), efeito
 SHOTS = {
     'normal': (40, 44 * U, 0),
-    'smash': (24, 46 * U, 1),
+    'smash': (28, 46 * U, 1),
     'chop': (52, 34 * U, -1),
 }
 AIM_X = 26 * U                    # para onde vai a bola com ← ou →
 
-# o computador por nível: velocidade, erro na previsão, chance de errar (/256), corta?
-LEVELS = {1: (150, 12 * U, 48, False), 2: (200, 6 * U, 20, True), 3: (240, 2 * U, 6, True)}
+# o computador por nível: velocidade, erro na previsão, chance de errar (/256), chance de cortar
+# uma bola alta (/256)
+LEVELS = {
+    1: (130, 14 * U, 64, 0),
+    2: (170, 9 * U, 32, 0),
+    3: (200, 6 * U, 22, 32),
+    4: (225, 4 * U, 14, 64),
+    5: (250, 2 * U, 8, 100),
+}
 
 
 def div(a, t):
@@ -109,6 +122,7 @@ class Player:
         self.pose = 'pronto'
         self.side = 1             # a raquete à direita (1) ou à esquerda (-1) do corpo
         self.vel = 0              # a velocidade do andar (acelera)
+        self.contact = 0          # quadros em que o golpe ainda pega a bola
         self.dir = 0
         self.target = 0           # (computador) para onde está indo
 
@@ -117,9 +131,8 @@ class Game:
     """O estado do jogo. step(keys) avança um quadro; keys: conjunto de 'left', 'right', 'up',
     'down', 'space' apertadas neste quadro."""
 
-    def __init__(self, level=2, seed=0xACE1, auto=False, racket_only=False, move='normal'):
+    def __init__(self, level=2, seed=0xACE1, auto=False, move='normal'):
         self.level = level
-        self.racket_only = racket_only      # sem o jogador: só uma raquete grande
         self.move = move
         self.rnd = Rand(seed)
         self.auto = auto          # você também jogado pelo computador (teste)
@@ -139,6 +152,7 @@ class Game:
         self.reason = ''
         self.events = []          # sons e marcas deste quadro: 'hit', 'bounce', 'net', 'point'
         self.stats = {}
+        self.points = [0, 0]      # pontos ganhos na partida inteira (estatística)
 
     # --- a bola ---------------------------------------------------------------------------------
     def side_of(self, z):
@@ -222,14 +236,29 @@ class Game:
         if who == 1:
             z = TABLE_Z - b.z
             return HIT_WIN_NEAR <= z <= HIT_WIN_FAR and abs(b.x - p.x) <= REACH
-        near, far, _, extra = YOU_LEVELS[self.level]
-        r = (BIG_RACKET_R if self.racket_only else RACKET_R) + extra
-        return near <= b.z <= far and abs(b.x - self.racket_x()) <= r
+        near, far, _, extra = YOU_LEVELS[self.level][:4]
+        return near <= b.z <= far and abs(b.x - self.racket_x()) <= RACKET_R + extra
 
     def racket_x(self):
         """O centro da sua raquete (x)."""
         p = self.you
-        return p.x if self.racket_only else p.x + p.side * RACKET_OFF
+        return p.x + p.side * RACKET_OFF
+
+    def hint(self):
+        """A dica: a bola pode ser rebatida agora, ou vai poder dentro de poucos quadros (os
+        mesmos em que um golpe adiantado ainda pega) e a raquete está alinhada com ela."""
+        if self.can_hit(0):
+            return True
+        b = self.ball
+        if not b.live or self.last_hit != 1 or self.bounces != 1 or b.vz >= 0:
+            return False
+        near, far, _, extra, lead, _ = YOU_LEVELS[self.level]
+        if b.z <= far:
+            return False
+        t = (b.z - far + (-b.vz) - 1) // (-b.vz)          # quadros até entrar na janela
+        if t > lead:
+            return False
+        return abs(b.x + b.vx * t - self.racket_x()) <= RACKET_R + extra
 
     def shoot(self, who, kind, aim_x, quality):
         """Bate na bola: calcula a velocidade para ela pingar no ponto escolhido do outro lado em
@@ -275,7 +304,7 @@ class Game:
     def you_side(self):
         """A raquete vai para o lado em que a bola vem (só com o jogador)."""
         p, b = self.you, self.ball
-        if self.racket_only or p.swing or self.state != 'rally' or self.last_hit != 1:
+        if p.swing or self.state != 'rally' or self.last_hit != 1:
             return
         p.side = 1 if b.x >= p.x else -1
         p.pose = 'pronto' if p.side > 0 else 'pronto_e'
@@ -317,16 +346,20 @@ class Game:
                 p.pose, p.swing = 'direita', SWING
             return
         if space and not p.swing:
+            # o golpe: pega a bola agora ou nos próximos quadros (apertar um pouco antes vale)
+            _, _, recover, _, contact, _ = YOU_LEVELS[self.level]
+            p.pose = self.pose_for(p)
+            p.contact = contact
+            p.swing = contact + recover
+        if p.contact:
+            p.contact -= 1
             if self.can_hit(0):
                 kind = 'smash' if 'up' in keys and b.h > 18 * U else 'chop' if 'down' in keys else 'normal'
                 aim = -AIM_X if 'left' in keys else AIM_X if 'right' in keys else (b.x >> 1)
                 quality = min(3, abs(b.z - HIT_Z) >> 10)       # 4 unidades por degrau
                 p.pose = self.pose_for(p)
                 self.shoot(0, kind, aim, quality)
-                p.swing = SWING
-            else:
-                p.pose = self.pose_for(p)                     # golpe no vazio
-                p.swing = YOU_LEVELS[self.level][2]
+                p.swing, p.contact = SWING, 0
 
     # --- o computador ---------------------------------------------------------------------------
     def predict_x(self, who):
@@ -365,8 +398,7 @@ class Game:
             return
         e = ((self.rnd.next() - 128) * err) >> 7
         # o corpo fica de lado para a bola cair na raquete (direita do corpo)
-        off = 0 if (recv == 0 and self.racket_only) else 6 * U
-        p.target = x - off + e if recv == 0 else x + off + e
+        p.target = x - 6 * U + e if recv == 0 else x + 6 * U + e
 
     def ai_step(self, who):
         p, b = (self.cpu, self.ball) if who == 1 else (self.you, self.ball)
@@ -398,7 +430,7 @@ class Game:
                 p.swing = SWING + 30          # errou: perde a vez
                 p.pose = self.pose_for(p)
                 return
-            kind = 'smash' if smash and b.h > 22 * U and self.rnd.next() < 96 else \
+            kind = 'smash' if b.h > 22 * U and self.rnd.next() < smash else \
                 'chop' if self.rnd.next() < 40 else 'normal'
             # mira longe do adversário
             opp = self.you if who == 1 else self.cpu
@@ -415,6 +447,7 @@ class Game:
         if self.state != 'rally':
             return
         self.score[winner] += 1
+        self.points[winner] += 1
         self.reason = why
         self.stats[why] = self.stats.get(why, 0) + 1
         self.state = 'point'
@@ -459,7 +492,7 @@ class Game:
 def main():
     import sys
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 60 * 60 * 10
-    for level in (1, 2, 3):
+    for level in range(1, 6):
         g = Game(level=level, auto=True)
         rallies, hits = [], 0
         for _ in range(n):
