@@ -99,6 +99,14 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
   longe demais para o lado (as curtas e anguladas, sobretudo a cortada para trás), mira mais para o
   meio (antes, 1-4% das bolas boas dele eram impossíveis de alcançar; agora nenhuma em 3780 testes).
 - [x] **7. Regras e placar**.
+- **O jogo é justo?** (`tools/justo.py`, 06/12/2026): o jogador de teste jogou 6 partidas por nível;
+  para cada bola boa do computador, conferiu se dava para alcançá-la a partir de onde você estava
+  quando ele bateu, reagindo em 10 quadros (o tempo de uma pessoa): 100% em todos os níveis (2.937
+  bolas). As suas bolas nunca saem sem culpa sua. As que você não rebate: golpe fora de hora ou a
+  raquete a 1-3 unidades da bola. O tempo para apertar ESPAÇO (com o golpe adiantado que ainda
+  vale): de 11 quadros (183 ms, a cortada no nível 5) a 38 (a bola cortada para trás no nível 1).
+  Os pontos que você ganha vêm tanto de bolas que o computador não alcança (a mira conta) quanto
+  dos erros sorteados dele.
 - [x] **8. Som**: cliques na raquete, no pingo e na rede, bipe a cada ponto; aprovados pelo dono
   como estão (06/12/2026).
 - [x] **9. Título e menus**: a tela de abertura (enquanto o jogo prepara as imagens; com "by
