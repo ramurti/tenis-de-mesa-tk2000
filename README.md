@@ -68,7 +68,9 @@ TK2000 com o modelo.
 - **O ritmo** (`src/main.s`): sem timer, o programa soma o custo de tudo o que faz (as tabelas de
   custo de cada cópia vêm de `tools/mkgfx.py`, contadas nas instruções) contra 1/60 s por quadro
   do jogo; adiantado espera, atrasado não desenha. `tools/ritmo.py` mede no py65, com o jogador de
-  teste no teclado emulado: 60 a 63 quadros do jogo e 46 a 54 desenhos por segundo.
+  teste no teclado emulado: 46 a 54 desenhos por segundo. No emulador (que não soma os ciclos de
+  cruzamento de página), 59 quadros do jogo por segundo em jogo e 61 parado; num TK2000 de verdade
+  o jogo deve rodar ~7% mais lento (a conferir no aparelho).
 - **Limites**: o seu jogador anda de -32 a +29 unidades (inteiro na tela), o computador de -50 a 50.
 
 ## Plano

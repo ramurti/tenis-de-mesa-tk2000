@@ -27,7 +27,11 @@ X_P         = $08
 X_1         = $10           ; 1-5: o nível (o número em `xnum`)
 
 ; o ritmo, em unidades de 8 ciclos
-TICK8       = 17045 / 8     ; um quadro do jogo (1/60 s a 1,0227 MHz)
+TICK8       = 18300 / 8     ; um quadro do jogo: 1/60 s a 1,0227 MHz são 17045 ciclos, mas a CPU do
+                            ; emulador não soma os ciclos de cruzamento de página que o py65 (e os
+                            ; custos abaixo) contam: com 17045 o jogo rodava a 65,7 quadros/s no
+                            ; emulador; com 18300: 59 em jogo, 61 parado (o dono joga no emulador;
+                            ; num TK2000 de verdade, ~7% lento)
 LOGIC8      = 1000 / 8      ; um Tick comum, com as teclas e o resto do laço (medido: ~900-1100)
 PREDICT8    = 9000 / 8      ; a previsão do computador depois da sua batida (PredictX)
 FRAME8      = 5300 / 8      ; um quadro desenhado, fora as imagens (o custo de desenhar e
