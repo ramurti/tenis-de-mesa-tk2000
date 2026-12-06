@@ -40,13 +40,15 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
     outro embaixo, a bola com sombra mostrando a altura. Reaproveita mais do Tennis.
   - C: **por trás do jogador, em perspectiva**: a mesa afunila para o fundo, o adversário menor
     lá atrás. A mais bonita e a mais cara (contas de perspectiva por tabela).
-- [ ] **2. A aparência**. Cores: **B** (mesa azul, chão preto; você de branco com raquete verde,
+- [ ] **2. A aparência**. Jogadores: **A** (corpo inteiro, cheio), escolhido em 06/12/2026;
+  quantos quadros de animação e o placar ficam para depois da etapa 4 (dependem da memória e do
+  tempo de desenho medidos). Cores: **B** (mesa azul, chão preto; você de branco com raquete verde,
   o computador de vermelho com raquete ciano), escolhida em 06/12/2026. Jogadores:
   `tools/jogadores.py` -> `build/jogadores.png`. (`tools/cores.py` -> `build/cores.png`; regra do
   TK2000: linha branca sobre cor só com 2 pixels, alinhada aos pares, senão some ou franja): cores da mesa, da rede, do chão e dos jogadores; o desenho dos jogadores
   (e quantos quadros de animação: parado, golpe de direita, de esquerda, saque); o placar. Opções
   A/B/C para cada uma.
-- [ ] **3. A física em Python**: um modelo do jogo com a mesma aritmética inteira que o 6502 vai
+- [ ] **3. A física em Python** (`tools/modelo.py`; jogável: `tools/prototipo.py`): um modelo do jogo com a mesma aritmética inteira que o 6502 vai
   usar (8 e 16 bits): gravidade, pingo na mesa, rede, golpe (o momento da batida decide o ângulo;
   cortada e bola com efeito), fora. Jogável no PC para acertar a sensação antes de ir para o
   TK2000. É a referência da etapa 5.

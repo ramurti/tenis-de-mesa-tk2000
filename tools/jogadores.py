@@ -32,7 +32,7 @@ def layer():
     return im, ImageDraw.Draw(im)
 
 
-def figure(d, x, y, s, shirt, paddle, pose, front):
+def figure(d, x, y, s, shirt, paddle, pose, front, toss_ball=True):
     """Um jogador: (x, y) = os pés, s = escala (1 = 40 pixels). front: virado para a tela (o
     computador; a direita dele é a esquerda da tela), senão de costas (você)."""
     h = 40 * s
@@ -76,7 +76,7 @@ def figure(d, x, y, s, shirt, paddle, pose, front):
     d.line((hand, pad), fill=W, width=max(1, lw // 2))
     r = max(2.5, 3.6 * s)
     d.ellipse((pad[0] - r, pad[1] - r * 0.9, pad[0] + r, pad[1] + r * 0.9), fill=IDX[paddle])
-    if pose == 'saque':                               # a bola lançada acima da mão livre
+    if pose == 'saque' and toss_ball:                 # a bola lançada acima da mão livre
         bx, by = other[0], other[1] - 7 * s
         d.ellipse((bx - 1.5 * s, by - 1.5 * s, bx + 1.5 * s, by + 1.5 * s), fill=W)
 
