@@ -40,7 +40,9 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
     outro embaixo, a bola com sombra mostrando a altura. Reaproveita mais do Tennis.
   - C: **por trás do jogador, em perspectiva**: a mesa afunila para o fundo, o adversário menor
     lá atrás. A mais bonita e a mais cara (contas de perspectiva por tabela).
-- [ ] **2. A aparência** (`tools/cores.py` -> `build/cores.png`: os esquemas de cor; regra do
+- [ ] **2. A aparência**. Cores: **B** (mesa azul, chão preto; você de branco com raquete verde,
+  o computador de vermelho com raquete ciano), escolhida em 06/12/2026. Jogadores:
+  `tools/jogadores.py` -> `build/jogadores.png`. (`tools/cores.py` -> `build/cores.png`; regra do
   TK2000: linha branca sobre cor só com 2 pixels, alinhada aos pares, senão some ou franja): cores da mesa, da rede, do chão e dos jogadores; o desenho dos jogadores
   (e quantos quadros de animação: parado, golpe de direita, de esquerda, saque); o placar. Opções
   A/B/C para cada uma.

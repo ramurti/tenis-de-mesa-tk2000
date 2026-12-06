@@ -13,12 +13,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from maquete import IDX, OUT, canvas, to_tk, show, score, person, ball, shadow  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
+# escolhido em 06/12/2026: B
 # mesa, chão, parede (faixa do fundo), sua camisa, sua raquete, camisa do computador, raquete dele
 SCHEMES = {
     'A': ('mesa azul, chao verde', dict(table='blue', floor='green', wall='black', you='black',
                                         you_p='green', cpu='white', cpu_p='blue')),
     'B': ('mesa azul, chao preto', dict(table='blue', floor='black', wall='black', you='white',
-                                        you_p='green', cpu='red', cpu_p='red')),
+                                        you_p='green', cpu='red', cpu_p='cyan')),
     'C': ('mesa verde, chao preto', dict(table='green', floor='black', wall='black', you='blue',
                                          you_p='blue', cpu='red', cpu_p='red')),
     'D': ('mesa ciano, chao preto', dict(table='cyan', floor='black', wall='black', you='red',
@@ -26,7 +27,7 @@ SCHEMES = {
 }
 
 
-def vista_c(c):
+def vista_c(c, players=True):
     im, d = canvas(c['wall'])
     d.rectangle((0, 40, 279, 191), fill=IDX[c['floor']])
     score(d)
@@ -50,14 +51,15 @@ def vista_c(c):
     for yy in range(int(nh) + 2, int(nl[1]), 2):
         d.line((nl[0], yy, nr[0], yy), fill=IDX['black'])
     d.line((nl[0], nh, nr[0], nh), fill=W)
-    fx, fy = proj(0.25, 1.12)
-    person(d, fx, fy, 0.75, c['cpu'], facing=-1, paddle=c['cpu_p'])
-    bx, by = proj(-0.35, 0.22)
-    _, byh = proj(-0.35, 0.22, 0.25)
-    shadow(d, bx, by, 2)
-    ball(d, bx, byh, 3)
-    person(d, 186, 206, 1.55, c['you'], facing=-1, back=True, paddle=c['you_p'])
-    return im
+    if players:
+        fx, fy = proj(0.25, 1.12)
+        person(d, fx, fy, 0.75, c['cpu'], facing=-1, paddle=c['cpu_p'])
+        bx, by = proj(-0.35, 0.22)
+        _, byh = proj(-0.35, 0.22, 0.25)
+        shadow(d, bx, by, 2)
+        ball(d, bx, byh, 3)
+        person(d, 186, 206, 1.55, c['you'], facing=-1, back=True, paddle=c['you_p'])
+    return im, d, proj
 
 
 def main():
@@ -65,7 +67,7 @@ def main():
     sheet = Image.new('RGB', (2 * 560 + 3 * 16, 2 * (384 + 40) + 16), (40, 40, 40))
     d = ImageDraw.Draw(sheet)
     for i, (k, (name, c)) in enumerate(SCHEMES.items()):
-        tk = show(to_tk(vista_c(c))).resize((560, 384), Image.NEAREST)
+        tk = show(to_tk(vista_c(c)[0])).resize((560, 384), Image.NEAREST)
         tk.resize((840, 576), Image.NEAREST).save('%s/cores-%s.png' % (OUT, k))
         x, y = 16 + (i % 2) * (560 + 16), 8 + (i // 2) * (384 + 40)
         sheet.paste(tk, (x, y + 28))
