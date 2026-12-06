@@ -48,7 +48,7 @@ def figure(d, x, y, s, shirt, paddle, pose, front, toss_ball=True):
     if front:
         d.rectangle((x - 0.5 * s, y - h * 0.38, x + 0.5 * s, y), fill=K)
     # tronco (um pouco virado no golpe)
-    lean = {'pronto': 0, 'direita': 1.5, 'esquerda': -1.5, 'saque': 0}[pose] * s * m
+    lean = {'pronto': 0, 'pronto_e': 0, 'direita': 1.5, 'esquerda': -1.5, 'saque': 0}[pose] * s * m
     d.polygon([(x - 5 * s + lean, y - h * 0.80), (x + 5 * s + lean, y - h * 0.80),
                (x + 4.5 * s, y - h * 0.46), (x - 4.5 * s, y - h * 0.46)], fill=IDX[shirt])
     # cabeça: de costas, cabelo preto em cima; de frente, rosto branco com cabelo por cima
@@ -61,7 +61,8 @@ def figure(d, x, y, s, shirt, paddle, pose, front, toss_ball=True):
     sh_r = (x + lean + m * 5 * s, y - h * 0.76)
     sh_l = (x + lean - m * 5 * s, y - h * 0.76)
     arms = {   # (mão da raquete), (outra mão), (raquete: centro)
-        'pronto': ((m * 9, 0.58), (-m * 7, 0.56), (m * 11, 0.66)),
+        'pronto': ((m * 11, 0.60), (-m * 7, 0.56), (m * 15.5, 0.66)),
+        'pronto_e': ((-m * 11, 0.60), (m * 7, 0.56), (-m * 15.5, 0.66)),
         'direita': ((m * 16, 0.72), (-m * 8, 0.62), (m * 20, 0.82)),
         'esquerda': ((-m * 9, 0.64), (-m * 8, 0.58), (-m * 14, 0.70)),
         'saque': ((m * 10, 0.50), (-m * 6, 1.02), (m * 12, 0.44)),

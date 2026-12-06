@@ -34,9 +34,20 @@ NET_BACK = 51                     # /256: a bola que bate na rede volta devagar
 YOU_Z = -12 * U                   # onde fica o seu corpo
 CPU_Z = 150 * U                   # e o do computador
 HIT_Z = -5 * U                    # o ponto ideal da batida (você); o do computador é espelhado
-HIT_WIN_NEAR, HIT_WIN_FAR = -16 * U, 6 * U   # a janela da batida em z (você)
-REACH = 16 * U                    # alcance para o lado
-PLAYER_SPEED = 230                # por quadro, 8.8
+HIT_WIN_NEAR, HIT_WIN_FAR = -16 * U, 6 * U   # a janela da batida em z (o computador)
+REACH = 16 * U                    # alcance para o lado (o computador, a partir do corpo)
+# você: a batida é pela raquete. Com o jogador, a raquete fica RACKET_OFF ao lado do corpo, do
+# lado em que a bola vem (troca sozinha), e acerta a bola até RACKET_R do centro dela; só com a
+# raquete (sem o jogador), a raquete grande é o próprio alvo, BIG_RACKET_R
+RACKET_OFF = 7 * U
+RACKET_R = 7 * U
+BIG_RACKET_R = 6 * U
+# você por nível: janela da batida em z (perto, longe), quadros de um golpe no vazio, alcance extra
+YOU_LEVELS = {1: (-24 * U, 12 * U, 8, 2 * U), 2: (-16 * U, 6 * U, 14, 0), 3: (-16 * U, 6 * U, 14, 0)}
+# o andar: começa devagar e acelera enquanto a seta fica apertada (início, máximo, aceleração por
+# quadro, 8.8); três ajustes
+MOVES = {'lenta': (154, 358, 12), 'normal': (205, 512, 20), 'rapida': (256, 666, 28)}
+PLAYER_SPEED = 230                # o computador quando joga por você (teste)
 PLAYER_MIN, PLAYER_MAX = -52 * U, 52 * U
 TOSS_VH = 563                     # o lançamento do saque (~16 unidades para cima)
 SWING = 14                        # quadros de um golpe (animação)
@@ -96,6 +107,9 @@ class Player:
         self.z = z
         self.swing = 0            # quadros restantes do golpe (0 = parado)
         self.pose = 'pronto'
+        self.side = 1             # a raquete à direita (1) ou à esquerda (-1) do corpo
+        self.vel = 0              # a velocidade do andar (acelera)
+        self.dir = 0
         self.target = 0           # (computador) para onde está indo
 
 
@@ -103,8 +117,10 @@ class Game:
     """O estado do jogo. step(keys) avança um quadro; keys: conjunto de 'left', 'right', 'up',
     'down', 'space' apertadas neste quadro."""
 
-    def __init__(self, level=2, seed=0xACE1, auto=False):
+    def __init__(self, level=2, seed=0xACE1, auto=False, racket_only=False, move='normal'):
         self.level = level
+        self.racket_only = racket_only      # sem o jogador: só uma raquete grande
+        self.move = move
         self.rnd = Rand(seed)
         self.auto = auto          # você também jogado pelo computador (teste)
         self.ball = Ball()
@@ -201,8 +217,19 @@ class Game:
         b, p = self.ball, (self.you if who == 0 else self.cpu)
         if not b.live or self.last_hit == who or self.bounces != 1:
             return False
-        z = b.z if who == 0 else TABLE_Z - b.z
-        return HIT_WIN_NEAR <= z <= HIT_WIN_FAR and abs(b.x - p.x) <= REACH and -6 * U <= b.h <= 40 * U
+        if not -6 * U <= b.h <= 40 * U:
+            return False
+        if who == 1:
+            z = TABLE_Z - b.z
+            return HIT_WIN_NEAR <= z <= HIT_WIN_FAR and abs(b.x - p.x) <= REACH
+        near, far, _, extra = YOU_LEVELS[self.level]
+        r = (BIG_RACKET_R if self.racket_only else RACKET_R) + extra
+        return near <= b.z <= far and abs(b.x - self.racket_x()) <= r
+
+    def racket_x(self):
+        """O centro da sua raquete (x)."""
+        p = self.you
+        return p.x if self.racket_only else p.x + p.side * RACKET_OFF
 
     def shoot(self, who, kind, aim_x, quality):
         """Bate na bola: calcula a velocidade para ela pingar no ponto escolhido do outro lado em
@@ -241,22 +268,40 @@ class Game:
         self.cpu_plan(who)
 
     def pose_for(self, p):
+        if p is self.you:
+            return 'direita' if p.side > 0 else 'esquerda'
         return 'direita' if self.ball.x >= p.x else 'esquerda'
+
+    def you_side(self):
+        """A raquete vai para o lado em que a bola vem (só com o jogador)."""
+        p, b = self.you, self.ball
+        if self.racket_only or p.swing or self.state != 'rally' or self.last_hit != 1:
+            return
+        p.side = 1 if b.x >= p.x else -1
+        p.pose = 'pronto' if p.side > 0 else 'pronto_e'
 
     # --- você -----------------------------------------------------------------------------------
     def you_step(self, keys):
         p, b = self.you, self.ball
         space = 'space' in keys and not self.prev_space
         self.prev_space = 'space' in keys
-        if self.state in ('serve', 'toss', 'rally'):
-            if 'left' in keys and not (self.state == 'toss'):
-                p.x = max(PLAYER_MIN, p.x - PLAYER_SPEED)
-            if 'right' in keys and not (self.state == 'toss'):
-                p.x = min(PLAYER_MAX, p.x + PLAYER_SPEED)
+        d = ('right' in keys) - ('left' in keys)
+        if self.state not in ('serve', 'rally'):
+            d = 0
+        start, top, acc = MOVES[self.move]
+        if d == 0:
+            p.vel = 0
+        elif d != p.dir:
+            p.vel = start
+        else:
+            p.vel = min(top, p.vel + acc)
+        p.dir = d
+        p.x = max(PLAYER_MIN, min(PLAYER_MAX, p.x + d * p.vel))
         if p.swing:
             p.swing -= 1
             if not p.swing:
-                p.pose = 'pronto'
+                p.pose = 'pronto' if p.side > 0 else 'pronto_e'
+        self.you_side()
         if self.state == 'serve' and self.server == 0:
             self.hold_ball()
             if space and self.timer == 0:     # lança a bola
@@ -268,6 +313,7 @@ class Game:
             if space and b.vh < 0 and 6 * U <= b.h <= 26 * U:
                 aim = -AIM_X if 'left' in keys else AIM_X if 'right' in keys else 0
                 self.serve_hit(0, aim)
+                p.side = 1
                 p.pose, p.swing = 'direita', SWING
             return
         if space and not p.swing:
@@ -277,9 +323,10 @@ class Game:
                 quality = min(3, abs(b.z - HIT_Z) >> 10)       # 4 unidades por degrau
                 p.pose = self.pose_for(p)
                 self.shoot(0, kind, aim, quality)
+                p.swing = SWING
             else:
                 p.pose = self.pose_for(p)                     # golpe no vazio
-            p.swing = SWING
+                p.swing = YOU_LEVELS[self.level][2]
 
     # --- o computador ---------------------------------------------------------------------------
     def predict_x(self, who):
@@ -318,7 +365,8 @@ class Game:
             return
         e = ((self.rnd.next() - 128) * err) >> 7
         # o corpo fica de lado para a bola cair na raquete (direita do corpo)
-        p.target = x - 6 * U + e if recv == 0 else x + 6 * U + e
+        off = 0 if (recv == 0 and self.racket_only) else 6 * U
+        p.target = x - off + e if recv == 0 else x + off + e
 
     def ai_step(self, who):
         p, b = (self.cpu, self.ball) if who == 1 else (self.you, self.ball)
@@ -401,6 +449,7 @@ class Game:
             return
         if self.auto:
             self.ai_step(0)
+            self.you_side()
         else:
             self.you_step(keys)
         self.ai_step(1)
