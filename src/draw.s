@@ -71,7 +71,8 @@ LineAt:
         adc     #COPY_OFF
         sta     ref+1
         lda     LineHi,x
-        ora     pageHi
+        clc
+        adc     pageHi              ; ($00, $80 as páginas; $60 a cópia em $8000)
         sta     dst+1
         rts
 

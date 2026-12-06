@@ -81,6 +81,7 @@ cx:         .res 2          ; o computador
 ctarget:    .res 2
 cswing:     .res 1
 cpose:      .res 1
+ytarget:    .res 2          ; (demonstração) para onde você está indo
 score0:     .res 1
 score1:     .res 1
 sets0:      .res 1
@@ -98,6 +99,7 @@ rnd:        .res 2
 level:      .res 1          ; 1-5
 move:       .res 1          ; 0 lenta, 1 normal, 2 rápida
 keys:       .res 1
+auto:       .res 1          ; 1: o computador joga por você (a demonstração; Game(auto=True))
 ; temporários
 t0:         .res 2
 t1:         .res 2
@@ -166,8 +168,13 @@ Tick:
 @notpoint:
         cmp     #ST_OVER
         beq     @ret
-        jsr     YouStep
-        jsr     CpuStep
+        lda     auto
+        beq     :+
+        jsr     YouAuto
+        jsr     YouSide
+        jmp     :++
+:       jsr     YouStep
+:       jsr     CpuStep
         jmp     MoveBall
 @ret:   rts
 
@@ -949,8 +956,27 @@ PredictX:
 ; CpuPlan: depois de cada batida, quem recebe decide para onde andar (só o computador)
 CpuPlan:
         lda     who_
-        bne     @r                  ; quem bateu foi o computador: você recebe
-        lda     #1
+        beq     @cpu
+        lda     auto                ; quem bateu foi o computador: você recebe (na demonstração, o
+        beq     @r                  ; computador decide por você)
+        lda     #0
+        sta     who_
+        jsr     PredictX
+        bcs     :+
+        lda     #0
+        sta     ytarget
+        sta     ytarget+1
+        beq     @back1
+:       subi3   ytarget, t1, 6 * U
+        jsr     Rand
+        ldx     level
+        ldy     CpuErr-1,x
+        jsr     RndTimes
+        add3    ytarget, ytarget, t1
+@back1: lda     #1
+        sta     who_
+        rts
+@cpu:   lda     #1
         sta     who_
         jsr     PredictX
         bcs     :+
@@ -1096,6 +1122,130 @@ CpuStep:
         jsr     Shoot
         lda     #SWING
         sta     cswing
+        rts
+
+; YouAuto: o computador joga por você (a demonstração): o ai_step(0) do modelo
+YouAuto:
+        lda     #0
+        sta     who_
+        lda     yswing
+        beq     :+
+        dec     yswing
+        bne     :+
+        lda     #P_PRONTO
+        sta     ypose
+:       lda     server              ; (você saca: server = 0)
+        bne     @notserver
+        lda     state
+        cmp     #ST_SERVE
+        bne     :+
+        jsr     HoldBall
+        lda     timer
+        bne     @r
+        lda     #ST_TOSS
+        sta     state
+        movi    bvh, TOSS_VH
+        lda     #P_SAQUE
+        sta     ypose
+@r:     rts
+:       cmp     #ST_TOSS
+        bne     @notserver
+        lda     bvh+1
+        bpl     @r
+        bgti    bh, 14 * U, @r
+        jsr     Rand
+        ldy     #48
+        jsr     RndTimes
+        mov     aim_, t1
+        jsr     ServeHit
+        lda     #P_DIREITA
+        sta     ypose
+        lda     #SWING
+        sta     yswing
+        rts
+@notserver:
+        lda     state
+        cmp     #ST_RALLY
+        bne     @r
+        ; (a demonstração) anda até o alvo: x += clamp(target - x, -speed, speed)
+        sub3    t1, ytarget, yx
+        ldx     level
+        lda     CpuSpeed-1,x
+        sta     t2
+        lda     #0
+        sta     t2+1
+        blt     t2, t1, @fast       ; d > speed
+        neg     t2
+        blt     t1, t2, @fast       ; d < -speed
+        jmp     @add
+@fast:  mov     t1, t2
+@add:   add3    yx, yx, t1
+        blti    yx, PLAYER_MIN, :+
+        bgti    yx, PLAYER_MAX, :++
+        jmp     :+++
+:       movi    yx, PLAYER_MIN
+        jmp     :++
+:       movi    yx, PLAYER_MAX
+:
+        ; bate? (pode, não está golpeando, z <= HIT_Z + 2U)
+        jsr     CanHit
+        bcc     @r2
+        lda     yswing
+        bne     @r2
+        subi3   t1, bz, TABLE_NEAR
+        bgti    t1, HIT_L + 2 * U, @r2
+        jsr     Rand                ; errou?
+        ldx     level
+        cmp     CpuMiss-1,x
+        bcs     :+
+        lda     #SWING + 30
+        sta     yswing
+        jsr     PoseFor
+        sta     ypose
+@r2:    rts
+:       lda     #2                  ; chop (40/256), smash numa bola alta, senão normal
+        sta     kind_
+        bgti    bh, 22 * U, @high
+        jmp     @chop
+@high:  jsr     Rand
+        ldx     level
+        cmp     CpuSmash-1,x
+        bcs     @chop
+        lda     #1
+        sta     kind_
+        jmp     @aim
+@chop:  jsr     Rand
+        cmp     #40
+        bcc     @aim
+        lda     #0
+        sta     kind_
+@aim:   lda     cx+1                ; longe do computador
+        bmi     :+
+        ora     cx
+        beq     :+
+        movi    aim_, -AIM_X
+        jmp     :++
+:       movi    aim_, AIM_X
+:       jsr     Rand
+        cmp     #100
+        bcs     :+
+        jsr     Rand
+        ldy     #AIM_X >> 7
+        jsr     RndTimes
+        mov     aim_, t1
+:       jsr     Rand
+        ldx     level
+        cpx     #2
+        bcs     :+
+        and     #3
+        jmp     :++
+:       and     #1
+:       sta     qual_
+        jsr     PoseFor
+        sta     ypose
+        jsr     Shoot
+        lda     #SWING
+        sta     yswing
         rts
 
 ; --- o placar ----------------------------------------------------------------------------------

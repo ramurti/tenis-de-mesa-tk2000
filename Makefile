@@ -13,7 +13,7 @@ build/run: tools/harness/run.cpp
 	  $(EMU)/{Bus,Cpu6502,Rom,Ram,Video,Audio,Keyboard,Tape,Disk}.cpp $$(sdl2-config --libs) -o $@
 
 # o jogo: o programa a partir de $4000 (iniciado em $4000), na fita e no disco
-GFX = src/gfx.inc build/fundo.lz build/titulo.lz
+GFX = src/gfx.inc build/fundo.lz build/titulo.lz build/abertura.lz
 build/tenis.bin: src/*.s src/macros.inc $(GFX) cfg/tk2000.cfg
 	ca65 -g -I src -o build/main.o -l build/main.lst src/main.s
 	ld65 -C cfg/tk2000.cfg -m build/tenis.map -Ln build/tenis.lbl -o $@ build/main.o
@@ -21,11 +21,12 @@ build/tenis.bin: src/*.s src/macros.inc $(GFX) cfg/tk2000.cfg
 $(GFX): tools/mkgfx.py tools/jogadores.py tools/cores.py tools/maquete.py tools/modelo.py tools/lz.py
 	$(PY) tools/mkgfx.py
 
-build/tenis.ct2: build/tenis.bin tools/mkct2.py
-	python3 tools/mkct2.py build/tenis.bin 0x4000 0x4000 TENIS $@
+# (a tela de abertura vai num segundo arquivo, na RAM sob a ROM em $F700)
+build/tenis.ct2: build/tenis.bin build/abertura.lz tools/mkct2.py
+	python3 tools/mkct2.py build/tenis.bin 0x4000 0x4000 TENIS $@ build/abertura.lz@0xF700
 
-build/tenis.dsk: build/tenis.bin src/boot.s tools/mkdsk.py cfg/raw.cfg
-	python3 tools/mkdsk.py $@ build/tenis.bin@4000 4000
+build/tenis.dsk: build/tenis.bin build/abertura.lz src/boot.s tools/mkdsk.py cfg/raw.cfg
+	python3 tools/mkdsk.py $@ build/tenis.bin@4000 4000 build/abertura.lz@F700
 
 jogo: build/tenis.ct2 build/tenis.dsk
 

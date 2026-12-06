@@ -94,15 +94,18 @@ def compare(tk, g):
         ('events', tk.b('events'), sum(EVENTS[e] for e in set(g.events))),
         ('rnd', tk.w('rnd') & 0xFFFF, g.rnd.s),
     ]
+    if g.auto:
+        pairs.append(('ytarget', tk.w('ytarget'), y.target))
     return [(n, a, m) for n, a, m in pairs if a != m]
 
 
-def run(level, frames, seed=0xACE1, move='normal'):
+def run(level, frames, seed=0xACE1, move='normal', auto=False):
     code, syms = build()
     tk = Tk(code, syms)
-    g = M.Game(level=level, seed=seed, move=move)
+    g = M.Game(level=level, seed=seed, move=move, auto=auto)
     robo = Robo(g, seed=seed * 3 + level, hint=M.YOU_LEVELS[level][5])
     tk.put('level', level)
+    tk.put('auto', 1 if auto else 0)
     tk.put('move', ['lenta', 'normal', 'rapida'].index(move))
     tk.m.memory[syms['rnd']] = seed & 0xFF
     tk.m.memory[syms['rnd'] + 1] = seed >> 8
@@ -113,7 +116,7 @@ def run(level, frames, seed=0xACE1, move='normal'):
         return False
     worst, hits, points = 0, 0, 0
     for f in range(frames):
-        keys = robo.keys()
+        keys = set() if auto else robo.keys()
         tk.put('keys', sum(KEYS[k] for k in keys))
         cycles = tk.call('Tick')
         worst = max(worst, cycles)
@@ -126,15 +129,15 @@ def run(level, frames, seed=0xACE1, move='normal'):
             return False
         if g.state == 'over':
             break
-    print('nível %d: %d quadros iguais (%d batidas, %d pontos, placar %d-%d em sets); pior quadro %d ciclos'
-          % (level, f + 1, hits, points, g.sets[0], g.sets[1], worst))
+    print('%snível %d: %d quadros iguais (%d batidas, %d pontos, placar %d-%d em sets); pior quadro %d ciclos'
+          % ('demonstração, ' if auto else '', level, f + 1, hits, points, g.sets[0], g.sets[1], worst))
     return True
 
 
 def main():
     frames = int(sys.argv[1]) if len(sys.argv) > 1 else 20000
     levels = [int(a) for a in sys.argv[2:]] or [1, 2, 3, 4, 5]
-    ok = all([run(lv, frames) for lv in levels])
+    ok = all([run(lv, frames) for lv in levels] + [run(lv, frames, auto=True) for lv in (1, 3, 5)])
     sys.exit(0 if ok else 1)
 
 

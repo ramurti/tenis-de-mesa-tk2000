@@ -1,7 +1,8 @@
 ; Tênis de mesa para o TK2000: o programa (carregado em $4000 e iniciado lá).
 ;
-; Ao ligar: a tela de título na página 1, as imagens pré-deslocadas (src/shift.s, ~3 s), a mesa
-; na cópia em $8000. Título: 1-5 o nível, D a dica, V a velocidade do andar, ESPAÇO joga. No jogo:
+; Ao ligar: a tela de abertura na página 1, as imagens pré-deslocadas (src/shift.s, ~5 s), a mesa
+; na cópia em $8000. Uns 15 s no título sem tecla: a demonstração (o computador joga pelos dois,
+; no nível 3, até uma tecla ou uns 45 s). Título: 1-5 o nível, D a dica, V a velocidade do andar, ESPAÇO joga. No jogo:
 ; ← → andar, ESPAÇO golpe (↑ cortada, ↓ bola cortada para trás), D a dica, P pausa, RETURN volta
 ; ao título.
 ;
@@ -37,6 +38,11 @@ PREDICT8    = 9000 / 8      ; a previsão do computador depois da sua batida (Pr
 FRAME8      = 5300 / 8      ; um quadro desenhado, fora as imagens (o custo de desenhar e
                             ; apagar cada cópia vem de tools/mkgfx.py); medido com tools/ritmo.py
 WAIT8       = 40 / 8        ; uma volta da espera (contada nas instruções: 40 ciclos)
+ABERTURA    = $F700         ; a tela de abertura compactada: um segundo arquivo da fita e do disco,
+                            ; na RAM sob a ROM, depois das imagens pré-deslocadas (cfg/tk2000.cfg)
+IDLE_DEMO   = 34000         ; voltas do título (~440 ciclos cada): ~15 s
+DEMO_TICKS  = 45 * 60       ; a demonstração dura ~45 s
+DEMO_LEVEL  = 3
 HINT8       = 80 / 8        ; a conta da dica (Hint: ~50, até ~700 com a bola chegando)
 DIGIT8      = 900 / 8       ; um dígito do placar
 
@@ -59,6 +65,10 @@ seed:       .res 2
 overShown:  .res 1
 prevGame:   .res 1          ; ESPAÇO no fim da partida: só o aperto
 ticks:      .res 2          ; quadros do jogo (para medir a velocidade)
+idle:       .res 2          ; voltas do título sem tecla (a demonstração começa em IDLE_DEMO)
+demoT:      .res 2          ; quadros da demonstração
+saveLevel:  .res 1
+saveHint:   .res 1
 
         .code
 
@@ -81,7 +91,7 @@ Start:
         lda     #>NoIrq
         sta     $FFFB
         sta     $FFFF
-        jsr     ShowTitle
+        jsr     ShowSplash
         jsr     MakeShifted
         lda     #<Fundo             ; a mesa na cópia ($8000)
         sta     src
@@ -101,7 +111,19 @@ Start:
 
 NoIrq:  rti
 
-; --- o título ----------------------------------------------------------------------------------
+; --- a abertura e o título --------------------------------------------------------------------
+ShowSplash:
+        sta     PAGE1
+        lda     #<ABERTURA
+        sta     src
+        lda     #>ABERTURA
+        sta     src+1
+        lda     #$00
+        sta     udst
+        lda     #$20
+        sta     udst+1
+        jmp     Unlz
+
 ShowTitle:
         sta     PAGE1
         lda     #<Titulo
@@ -121,10 +143,28 @@ Title:
         lda     #0
         sta     pageHi
         jsr     TitleFields
+        lda     #0
+        sta     idle
+        sta     idle+1
 @wait:  inc     seed                ; a semente: o tempo que a pessoa leva no título
         bne     :+
         inc     seed+1
 :       jsr     ReadKeys
+        lda     keys                ; sem tecla por ~15 s: a demonstração
+        ora     xkeys
+        beq     :+
+        lda     #0
+        sta     idle
+        sta     idle+1
+        beq     :++
+:       inc     idle
+        bne     :+
+        inc     idle+1
+:       lda     idle+1
+        cmp     #>IDLE_DEMO
+        bcc     :+
+        jmp     Demo
+:
         lda     xkeys
         eor     xprev
         and     xkeys               ; só o que acabou de ser apertado
@@ -225,6 +265,68 @@ DigitAt:
 
 ; --- a partida ---------------------------------------------------------------------------------
 Play:
+        jsr     Setup
+        jmp     GameLoop
+
+; Demo: a demonstração (o computador joga pelos dois, no nível DEMO_LEVEL, sem a dica), com
+; "DEMONSTRACAO" escrito na mesa (na cópia também: apagar os objetos não apaga o texto)
+Demo:
+        lda     level
+        sta     saveLevel
+        lda     hintOn
+        sta     saveHint
+        lda     #DEMO_LEVEL
+        sta     level
+        lda     #0
+        sta     hintOn
+        sta     demoT
+        sta     demoT+1
+        lda     #1
+        sta     auto
+        jsr     Setup
+        ldx     #2
+@txt:   lda     DemoPage,x
+        sta     pageHi
+        lda     #18
+        sta     drow
+        lda     #(40 - TXT_DEMO_W) / 2 & $FE
+        sta     dcol
+        lda     #<Txt_DEMO
+        sta     sp
+        lda     #>Txt_DEMO
+        sta     sp+1
+        lda     #TXT_DEMO_W
+        sta     dn
+        txa
+        pha
+        jsr     BlitText
+        pla
+        tax
+        dex
+        bpl     @txt
+        jmp     GameLoop
+
+; EndDemo: volta ao título (a mesa sem o texto)
+EndDemo:
+        lda     #0
+        sta     auto
+        lda     saveLevel
+        sta     level
+        lda     saveHint
+        sta     hintOn
+        lda     #<Fundo
+        sta     src
+        lda     #>Fundo
+        sta     src+1
+        lda     #$00
+        sta     udst
+        lda     #$80
+        sta     udst+1
+        jsr     Unlz
+        jmp     Title
+
+; Setup: a mesa nas duas páginas, nada desenhado, a partida do começo
+Setup:
         lda     #$80                ; a mesa nas duas páginas
         ldx     #$20
         jsr     CopyPage
@@ -259,9 +361,26 @@ Play:
         lda     #K_SPACE
         sta     prevGame
         sta     PAGE1
+        rts
 
 GameLoop:
         jsr     ReadKeys
+        lda     auto                ; a demonstração: qualquer tecla, o fim do tempo ou da partida
+        beq     @play               ; voltam ao título
+        lda     keys
+        ora     xkeys
+        bne     @end
+        lda     state
+        cmp     #ST_OVER
+        beq     @end
+        inc     demoT
+        bne     :+
+        inc     demoT+1
+:       lda     demoT+1
+        cmp     #>DEMO_TICKS
+        bcc     @tick
+@end:   jmp     EndDemo
+@play:
         lda     xkeys
         eor     xprev
         and     xkeys
@@ -317,8 +436,9 @@ GameLoop:
         jsr     AddDebt
 :       jsr     Sounds
         lda     debt+1              ; atrasado: sem desenho neste quadro
-        bpl     GameLoop
-        jsr     DrawFrame
+        bmi     :+
+        jmp     GameLoop
+:       jsr     DrawFrame
         lda     #<FRAME8            ; (as imagens somaram o custo delas)
         ldx     #>FRAME8
         jsr     AddDebt
@@ -573,6 +693,7 @@ KeyGame:    .byte   K_LEFT, K_RIGHT, K_UP, K_DOWN, K_SPACE, 0, 0, 0, 0, 0, 0, 0,
 KeyExtra:   .byte   0, 0, 0, 0, 0, X_RETURN, X_D, X_V, X_1, X_1, X_1, X_1, X_1, X_P
 KeyNum:     .byte   0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 0
 
+DemoPage:   .byte   $00, $80, $60       ; as páginas 1 e 2 e a cópia da mesa (somado ao byte alto)
 HintTxtLo:  .byte   <Txt_NAO, <Txt_SIM
 HintTxtHi:  .byte   >Txt_NAO, >Txt_SIM
 HintTxtW:   .byte   TXT_NAO_W, TXT_SIM_W

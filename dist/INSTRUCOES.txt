@@ -38,8 +38,8 @@ Num TK2000 de verdade, pela fita:
 
 Num TK2000 de verdade, pelo disco: com a interface de disco, digite CALL 49408.
 
-Ao começar, a tela de título aparece e o jogo prepara as imagens por uns 5 segundos; depois
-disso as teclas respondem.
+Ao começar, a tela de abertura aparece enquanto o jogo prepara as imagens (uns 5 segundos);
+depois vem a tela de título.
 
 
 A TELA DE TÍTULO
@@ -49,6 +49,9 @@ A TELA DE TÍTULO
   D        a dica: SIM ou NAO (veja A DICA)
   V        a velocidade do andar: LENTA, NORMAL ou RAPIDA
   ESPAÇO   começa a partida
+
+Se ninguém apertar nada por uns 15 segundos, começa uma demonstração: o computador joga pelos
+dois lados. Qualquer tecla volta ao título.
 
 Ao escolher um nível, a dica volta para o padrão dele (ligada nos níveis 1 e 2, desligada nos
 outros); aperte D depois para trocar.

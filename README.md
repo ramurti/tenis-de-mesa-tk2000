@@ -101,8 +101,11 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
 - [x] **7. Regras e placar**.
 - [x] **8. Som**: cliques na raquete, no pingo e na rede, bipe a cada ponto; aprovados pelo dono
   como estão (06/12/2026).
-- [ ] **9. Título e menus**: título com nível, dica e velocidade. Falta: demonstração quando
-  ninguém joga.
+- [x] **9. Título e menus**: a tela de abertura (enquanto o jogo prepara as imagens; com "by
+  Claude & Ramurti" embaixo à direita, na fonte 5x8 do X11 em `reference/`), o título com nível,
+  dica e velocidade, e a demonstração: ~15 s no título sem tecla e o computador joga pelos dois no
+  nível 3 (o `auto` do modelo, conferido quadro a quadro), até uma tecla ou ~45 s. A abertura
+  compactada vai num segundo arquivo da fita e do disco, na RAM sob a ROM ($F700).
 - [ ] **10. Entrega**: disco, fita, WAV (conferido de volta contra a fita: 62 blocos iguais) e
   instruções em `dist/` (`make dist`). Falta: o teste no aparelho.
 

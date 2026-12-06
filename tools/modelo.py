@@ -455,7 +455,8 @@ class Game:
         if self.state != 'rally':
             return
         d = p.target - p.x
-        p.x = max(-CPU_MAX, min(CPU_MAX, p.x + max(-speed, min(speed, d))))
+        lo, hi = (-CPU_MAX, CPU_MAX) if who == 1 else (PLAYER_MIN, PLAYER_MAX)
+        p.x = max(lo, min(hi, p.x + max(-speed, min(speed, d))))
         z = b.z - TABLE_NEAR if who == 0 else TABLE_FAR - b.z
         if self.can_hit(who) and not p.swing and z <= HIT_L + 2 * U:
             if self.rnd.next() < miss:

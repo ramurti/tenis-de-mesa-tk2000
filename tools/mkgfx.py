@@ -279,6 +279,54 @@ def title():
     return im
 
 
+FONT58 = os.path.join(ROOT, 'reference/5x8-ISO8859-1.pcf.gz')
+
+
+def text58(d, x, y, s, color='white'):
+    """Texto na fonte 5x8 do X11 (com minúsculas; reference/): cada ponto vira um par de pixels
+    (x par), 8 linhas a partir de y."""
+    import gzip
+    from PIL import ImageFont, PcfFontFile
+    pil = os.path.join(B, 'font5x8')
+    if not os.path.exists(pil + '.pil'):
+        PcfFontFile.PcfFontFile(gzip.open(FONT58)).save(pil)
+    font = ImageFont.load(pil + '.pil')
+    img = Image.new('1', (len(s) * 5 + 8, 10), 0)
+    ImageDraw.Draw(img).text((0, 0), s, font=font, fill=1)
+    px = img.load()
+    for gy in range(8):
+        for gx in range(img.size[0]):
+            if px[gx, gy]:
+                d.rectangle((x + 2 * gx, y + gy, x + 2 * gx + 1, y + gy), fill=IDX[color])
+
+
+CREDIT = 'by Claude & Ramurti'
+
+
+def splash():
+    """A tela de abertura (enquanto o jogo prepara as imagens): o jogo, o título e o crédito."""
+    im, d, proj = vista_c(COL, players=False)
+    d.rectangle((0, 0, 279, 30), fill=IDX['black'])
+    lay, ld = layer()
+    cpu_feet = round(proj(0.25, 1.12)[1])
+    figure(ld, 160, cpu_feet, CPU_SCALE, COL['cpu'], COL['cpu_p'], 'esquerda', True, toss_ball=False)
+    figure(ld, 56, YOU_FEET, YOU_SCALE, COL['you'], COL['you_p'], 'direita', False, toss_ball=False)
+    a = np.array(lay)
+    px = im.load()
+    for yy in range(192):
+        for xx in range(280):
+            if a[yy, xx] != CLEAR:
+                px[xx, yy] = int(a[yy, xx])
+    bx, by = proj(0.30, 0.45, 0.30)
+    d.ellipse((bx - 3, by - 3, bx + 3, by + 3), fill=IDX['white'])
+    sx, sy = proj(0.30, 0.45)
+    d.ellipse((sx - 4, sy - 1, sx + 4, sy + 1), fill=IDX['black'])
+    text(d, 32, 6, 'TENIS DE MESA', scale=4)
+    w = len(CREDIT) * 10
+    text58(d, (276 - w) & ~1, 182, CREDIT)
+    return im
+
+
 def page_image(im):
     """A imagem como a página 1 inteira ($2000-$3FFF, com os buracos da hi-res em zero)."""
     lines = to_tk(im)
@@ -324,7 +372,7 @@ def main():
         hi = 70 + ((lim[1] >> 8) * kx >> 6)
         assert lo + left >= 0 and hi + right <= 139, '%s sai da tela: %d..%d' % (name, lo + left, hi + right)
     # onde vão as cópias pré-deslocadas: as suas sob a ROM, o resto em $0400 (livre depois da carga)
-    regions = {'high': [0xC200, 0xFFF0], 'low': [0x0400, 0x2000]}
+    regions = {'high': [0xC200, 0xF700], 'low': [0x0400, 0x2000]}   # ($F700: a abertura)
     ptrs, expected = [], {}
     for name, top, left, rows, pal in sprites:
         reg = regions['high'] if name.startswith('you_') else regions['low']
@@ -403,14 +451,15 @@ def main():
     out += inc_bytes('Digits', [g[r] for g in glyphs for r in range(DIGIT_ROWS)])
     # textos (título e fim de jogo): largura em bytes, depois as linhas
     texts = {'SIM': 'SIM   ', 'NAO': 'NAO   ', 'LENTA': 'LENTA ', 'NORMAL': 'NORMAL', 'RAPIDA': 'RAPIDA',
-             'WIN': ' VOCE GANHOU! ', 'LOSE': 'O CPU GANHOU! ', 'AGAIN': 'ESPACO: DE NOVO'}
+             'WIN': ' VOCE GANHOU! ', 'LOSE': 'O CPU GANHOU! ', 'AGAIN': 'ESPACO: DE NOVO',
+             'DEMO': 'DEMONSTRACAO'}
     for k, v in texts.items():
         nb, lines = text_bytes(v)
         out.append('TXT_%s_W = %d' % (k, nb))
         out += inc_bytes('Txt_%s' % k, [b for line in lines for b in line])
     open(os.path.join(ROOT, 'src/gfx.inc'), 'w').write('\n'.join(out) + '\n')
 
-    for name, im in (('fundo', background()), ('titulo', title())):
+    for name, im in (('fundo', background()), ('titulo', title()), ('abertura', splash())):
         mem = page_image(im)
         comp = lz.compress(mem)
         assert lz.decompress(comp) == mem
