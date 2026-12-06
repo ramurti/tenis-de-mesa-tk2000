@@ -32,7 +32,8 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
 
 - [x] **0. Projeto**: pastas, ferramentas (cc65, py65, Pillow, o executor sem janela), git.
 - [ ] **1. A vista** (a escolha mais importante, define o resto). Maquetes no tamanho e nas cores
-  reais do TK2000 (280×192, 6 cores, limite a cada 7 pixels):
+  reais do TK2000 (280×192, 6 cores, limite a cada 7 pixels), `tools/maquete.py` ->
+  `build/vistas.png` (o jogo de MSX usa uma vista do tipo C):
   - A: **de lado**: a mesa vista de lado, um jogador em cada ponta; a bola só tem distância e
     altura. A mais simples e a mais legível; sem o efeito de profundidade.
   - B: **de cima, inclinada** (como o Tennis do TK2000): mesa em pé na tela, um jogador em cima e
@@ -50,32 +51,31 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
   com troca de página, a 30 ou 60 quadros por segundo. Medido em ciclos por quadro.
 - [ ] **5. A lógica no TK2000**: a física e as regras traduzidas para 6502 e comparadas quadro a
   quadro com o modelo em Python, no py65, com as mesmas teclas (0 diferenças).
-- [ ] **6. O adversário do computador**: prevê onde a bola vai, anda até lá e escolhe o golpe;
+- [ ] **6. O adversário do computador** (o único adversário): prevê onde a bola vai, anda até lá e escolhe o golpe;
   níveis pelo tempo de reação e pelo erro.
 - [ ] **7. Regras e placar**: 11 pontos com 2 de vantagem, saque trocando a cada 2 pontos (a cada
   1 no 10-10), melhor de 3 ou de 5 sets (escolha), troca de lado.
 - [ ] **8. Som**: pingo na mesa, raquete, rede, ponto, fim de set; talvez uma música curta no
   título. Cada som como WAV de opções A/B/C.
-- [ ] **9. Título e menus**: 1 ou 2 jogadores, nível, demonstração quando ninguém joga.
+- [ ] **9. Título e menus**: nível, demonstração quando ninguém joga.
 - [ ] **10. Entrega**: fita que se inicia sozinha, WAV para o TK2000 de verdade, disco com boot
   próprio, `dist/` com instruções.
 
 ## Controles (proposta, a confirmar na etapa 2)
 
-| | Jogador 1 | Jogador 2 |
-|---|---|---|
-| Andar | ← → | A D |
-| Golpe | ESPAÇO | F |
-| Cortada / efeito | ↑ / ↓ com o golpe | W / S com o golpe |
+Um jogador contra o computador (decidido em 05/12/2026: sem modo de dois jogadores).
 
-O teclado do TK2000 é uma matriz lida pelo programa, então dois jogadores podem apertar teclas ao
-mesmo tempo.
+| Ação | Tecla |
+|---|---|
+| Andar | ← → |
+| Golpe | ESPAÇO |
+| Cortada / efeito | ↑ / ↓ junto com o golpe |
 
 ## Riscos
 
 - **Teclas fantasma no TK2000 de verdade**: numa matriz sem diodos, três teclas apertadas podem
-  fazer aparecer uma quarta. O emulador não simula isso; as teclas dos dois jogadores serão
-  escolhidas em linhas e colunas que não formem retângulo, e isso precisa de um teste no aparelho.
+  fazer aparecer uma quarta. Com um jogador são no máximo três (seta, seta, espaço), em linhas
+  diferentes da mesma coluna, o que não forma retângulo; ainda assim, testar no aparelho.
 - **Velocidade**: a vista C precisa de perspectiva (multiplicações por tabela) e de jogadores de
   tamanhos diferentes; o Tennis gasta cerca de 15.300 ciclos por quadro, e um tênis de mesa tem a
   bola mais rápida, então 60 quadros por segundo podem não caber em C.
