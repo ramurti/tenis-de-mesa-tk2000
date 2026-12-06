@@ -85,8 +85,8 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
 - [x] **2. A aparência**: cores **B** (mesa azul, chão preto; você de branco com raquete verde, o
   computador de vermelho com raquete ciano) e jogadores **A** (corpo inteiro, cheio), escolhidos em
   06/12/2026 (`tools/cores.py`, `tools/jogadores.py`). Regra do TK2000: branco sobre cor só em
-  pares de pixels alinhados. Falta: o desenho final dos jogadores (hoje os das maquetes) e mais
-  quadros de animação, se couberem.
+  pares de pixels alinhados. Os jogadores das maquetes ficaram como os desenhos finais (aprovados
+  pelo dono em 06/12/2026).
 - [x] **3. A física em Python** (`tools/modelo.py`, jogável em `tools/prototipo.py`, com controle;
   `tools/robo.py` mede quantos pontos uma pessoa ganha em cada nível: ~90%, 70%, 55%, 33%, 20%).
   Decidido com o dono (06/12/2026): a batida é pela raquete (que troca de lado sozinha); 5 níveis;
