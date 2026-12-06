@@ -5,7 +5,8 @@ TK2000 será comparado com este, quadro a quadro, com as mesmas teclas.
 
 Unidades: 1 = 2 cm. Valores em ponto fixo 8.8 (inteiros em 1/256 de unidade), com sinal.
   x: lado (-38 a 38 é a largura da mesa; positivo = direita da tela)
-  z: profundidade (0 = a sua linha de fundo, 137 = a do computador; a rede em 68)
+  z: profundidade, a partir da rede (a sua linha de fundo em -68, a do computador em 69: assim
+     tudo cabe em 8.8 com sinal, de -128 a 127 unidades)
   h: altura acima do tampo (o chão em -38)
 Um quadro = 1/60 s. A cada quadro: posição += velocidade; velocidade.h -= gravidade.
 
@@ -18,8 +19,9 @@ RECIP[T] = 65536/T (tabela) e descartar 16 bits.
 
 U = 256                           # 1 unidade em 8.8
 
-TABLE_Z = 137 * U
-NET_Z = 68 * U
+TABLE_NEAR = -68 * U              # a sua linha de fundo
+TABLE_FAR = 69 * U                # a do computador
+NET_Z = 0
 NET_H = 8 * U
 HALF_W = 38 * U
 NET_HALF_W = 46 * U
@@ -31,16 +33,19 @@ BOUNCE_VY = 218                   # /256: a altura do pingo (0,85)
 BOUNCE_VZ = {0: 240, 1: 256, -1: 196}   # /256: a velocidade depois do pingo, por efeito
 NET_BACK = 51                     # /256: a bola que bate na rede volta devagar
 
-YOU_Z = -12 * U                   # onde fica o seu corpo
-CPU_Z = 150 * U                   # e o do computador
-HIT_Z = -5 * U                    # o ponto ideal da batida (você); o do computador é espelhado
-HIT_WIN_NEAR, HIT_WIN_FAR = -16 * U, 6 * U   # a janela da batida em z (o computador)
+YOU_Z = TABLE_NEAR - 12 * U       # onde fica o seu corpo
+CPU_Z = TABLE_FAR + 13 * U        # e o do computador
+HIT_L = -5 * U                    # o ponto ideal da batida, medido da linha de fundo de quem bate
+HIT_Z = TABLE_NEAR + HIT_L        # (o seu)
+CPU_HIT_Z = TABLE_FAR - HIT_L     # (o do computador)
+OUT_Z = 50 * U                    # a bola que passa disso além de uma linha de fundo sai de jogo
+HIT_WIN_NEAR, HIT_WIN_FAR = -16 * U, 6 * U   # a janela da batida do computador (da linha dele)
 REACH = 16 * U                    # alcance para o lado (o computador, a partir do corpo)
 # você: a batida é pela raquete. A raquete fica RACKET_OFF ao lado do corpo, do lado em que a
 # bola vem (troca sozinha), e acerta a bola até RACKET_R do centro dela
 RACKET_OFF = 7 * U
 RACKET_R = 7 * U
-# você por nível: janela da batida em z (perto, longe), quadros de recuperação de um golpe no
+# você por nível: janela da batida (perto, longe; medida da sua linha de fundo), quadros de recuperação de um golpe no
 # vazio, alcance extra, quadros em que o golpe ainda pega a bola (apertar um pouco antes vale; é
 # também quanto a dica aparece antes), dica ligada no começo
 YOU_LEVELS = {
@@ -52,9 +57,10 @@ YOU_LEVELS = {
 }
 # o andar: começa devagar e acelera enquanto a seta fica apertada (início, máximo, aceleração por
 # quadro, 8.8); três ajustes
-MOVES = {'lenta': (154, 358, 12), 'normal': (205, 512, 20), 'rapida': (256, 666, 28)}
+MOVES = {'lenta': (154, 358, 12), 'normal': (205, 512, 20), 'rapida': (250, 666, 28)}
 PLAYER_SPEED = 230                # o computador quando joga por você (teste)
-PLAYER_MIN, PLAYER_MAX = -52 * U, 52 * U
+PLAYER_MIN, PLAYER_MAX = -32 * U, 29 * U   # (o jogador inteiro fica na tela: tools/mkgfx.py confere)
+CPU_MAX = 50 * U                  # o computador também
 TOSS_VH = 563                     # o lançamento do saque (~16 unidades para cima)
 SWING = 14                        # quadros de um golpe (animação)
 
@@ -69,15 +75,26 @@ SHOTS = {
 }
 AIM_X = 26 * U                    # para onde vai a bola com ← ou →
 
-# o computador por nível: velocidade, erro na previsão, chance de errar (/256), chance de cortar
-# uma bola alta (/256)
+# o computador por nível: velocidade, erro na previsão (o desvio é (r - 128) * erro, até ±erro/2
+# unidades), chance de errar (/256), chance de cortar uma bola alta (/256)
 LEVELS = {
-    1: (130, 14 * U, 64, 0),
-    2: (170, 9 * U, 32, 0),
-    3: (200, 6 * U, 22, 32),
-    4: (225, 4 * U, 14, 64),
-    5: (250, 2 * U, 8, 100),
+    1: (130, 28, 64, 0),
+    2: (170, 18, 32, 0),
+    3: (200, 12, 22, 32),
+    4: (225, 8, 14, 64),
+    5: (250, 4, 8, 100),
 }
+
+
+def scale(v, k):
+    """v * k / 256 com o sinal de v (como o 6502: magnitude * k, byte alto, sinal de volta)."""
+    q = (abs(v) * k) >> 8
+    return -q if v < 0 else q
+
+
+def rnd_times(r, k):
+    """(r - 128) * k: o desvio de um número ao acaso (r de 0 a 255) por um fator de 8 bits."""
+    return (r - 128) * k
 
 
 def div(a, t):
@@ -111,7 +128,7 @@ class Ball:
         return GRAVITY + SPIN_G * self.spin
 
     def over_table(self):
-        return 0 <= self.z <= TABLE_Z and -HALF_W <= self.x <= HALF_W
+        return TABLE_NEAR <= self.z <= TABLE_FAR and -HALF_W <= self.x <= HALF_W
 
 
 class Player:
@@ -163,7 +180,7 @@ class Game:
         b, p = self.ball, (self.you if self.server == 0 else self.cpu)
         b.live = False
         b.x = p.x - 6 * U if self.server == 0 else p.x + 6 * U
-        b.z = HIT_Z if self.server == 0 else TABLE_Z - HIT_Z
+        b.z = HIT_Z if self.server == 0 else CPU_HIT_Z
         b.h = 10 * U
         b.vx = b.vz = b.vh = 0
         b.spin = 0
@@ -180,27 +197,28 @@ class Game:
         # a rede: cruzou o plano da rede abaixo da fita
         if (oz < NET_Z) != (b.z < NET_Z) and b.h < NET_H and abs(b.x) <= NET_HALF_W:
             b.z = oz
-            b.vz = -((b.vz * NET_BACK) >> 8)
+            b.vz = -scale(b.vz, NET_BACK)
             b.vx = 0
             self.events.append('net')
         if self.state == 'toss':
             if b.h < 2 * U:                   # deixou a bola cair: saca de novo
                 self.state = 'serve'
+                (self.you if self.server == 0 else self.cpu).pose = 'pronto'
                 self.hold_ball()
             return
         if b.h <= 0 and b.vh < 0:
             if b.over_table() and b.h > -6 * U:
                 b.h = -b.h
-                b.vh = -((b.vh * BOUNCE_VY) >> 8)
+                b.vh = -scale(b.vh, BOUNCE_VY)
                 k = BOUNCE_VZ[b.spin]
-                b.vz = (b.vz * k) >> 8 if b.vz >= 0 else -((-b.vz * k) >> 8)
-                b.vx = (b.vx * 240) >> 8 if b.vx >= 0 else -((-b.vx * 240) >> 8)
+                b.vz = scale(b.vz, k)
+                b.vx = scale(b.vx, 240)
                 self.events.append('bounce')
                 self.bounced(self.side_of(b.z))
             elif b.h <= FLOOR_H:
                 self.floor()
         # passou de quem devia rebater
-        if self.state == 'rally' and (b.z < -60 * U or b.z > TABLE_Z + 60 * U):
+        if self.state == 'rally' and (b.z < TABLE_NEAR - OUT_Z or b.z > TABLE_FAR + OUT_Z):
             self.floor()
 
     def bounced(self, side):
@@ -234,10 +252,10 @@ class Game:
         if not -6 * U <= b.h <= 40 * U:
             return False
         if who == 1:
-            z = TABLE_Z - b.z
+            z = TABLE_FAR - b.z
             return HIT_WIN_NEAR <= z <= HIT_WIN_FAR and abs(b.x - p.x) <= REACH
         near, far, _, extra = YOU_LEVELS[self.level][:4]
-        return near <= b.z <= far and abs(b.x - self.racket_x()) <= RACKET_R + extra
+        return near <= b.z - TABLE_NEAR <= far and abs(b.x - self.racket_x()) <= RACKET_R + extra
 
     def racket_x(self):
         """O centro da sua raquete (x)."""
@@ -253,12 +271,16 @@ class Game:
         if not b.live or self.last_hit != 1 or self.bounces != 1 or b.vz >= 0:
             return False
         near, far, _, extra, lead, _ = YOU_LEVELS[self.level]
-        if b.z <= far:
+        if b.z - TABLE_NEAR <= far:
             return False
-        t = (b.z - far + (-b.vz) - 1) // (-b.vz)          # quadros até entrar na janela
-        if t > lead:
-            return False
-        return abs(b.x + b.vx * t - self.racket_x()) <= RACKET_R + extra
+        # quadros até entrar na janela (somando, como o 6502), no máximo lead
+        z, x = b.z - TABLE_NEAR, b.x
+        for _ in range(lead):
+            z += b.vz
+            x += b.vx
+            if z <= far:
+                return abs(x - self.racket_x()) <= RACKET_R + extra
+        return False
 
     def shoot(self, who, kind, aim_x, quality):
         """Bate na bola: calcula a velocidade para ela pingar no ponto escolhido do outro lado em
@@ -283,10 +305,10 @@ class Game:
         (pinga lá entre 95 e 120 para qualquer altura de batida do lançamento)."""
         b = self.ball
         t = 14
-        tz = 35 * U if who == 0 else TABLE_Z - 35 * U
+        tz = TABLE_NEAR + 35 * U if who == 0 else TABLE_FAR - 35 * U
         b.spin = 0
         b.vz = div(tz - b.z, t)
-        b.vx = div(((aim_x - b.x) * 3) >> 3, t)
+        b.vx = div((aim_x - b.x) >> 2, t)
         b.vh = div(-b.h, t) + (GRAVITY * (t - 1) >> 1)
         b.live = True
         self.last_hit = who
@@ -368,18 +390,18 @@ class Game:
         b = self.ball
         x, z, h, vx, vz, vh, spin = b.x, b.z, b.h, b.vx, b.vz, b.vh, b.spin
         g = GRAVITY + SPIN_G * spin
-        target = HIT_Z if who == 0 else TABLE_Z - HIT_Z
+        target = HIT_Z if who == 0 else CPU_HIT_Z
         bounces = 0
         for _ in range(200):
             x += vx; z += vz; h += vh; vh -= g
             if h <= 0 and vh < 0:
-                if not (0 <= z <= TABLE_Z and -HALF_W <= x <= HALF_W):
+                if not (TABLE_NEAR <= z <= TABLE_FAR and -HALF_W <= x <= HALF_W):
                     return None
                 h = -h
-                vh = -((vh * BOUNCE_VY) >> 8)
+                vh = -scale(vh, BOUNCE_VY)
                 k = BOUNCE_VZ[spin]
-                vz = (vz * k) >> 8 if vz >= 0 else -((-vz * k) >> 8)
-                vx = (vx * 240) >> 8 if vx >= 0 else -((-vx * 240) >> 8)
+                vz = scale(vz, k)
+                vx = scale(vx, 240)
                 bounces += 1
             if (who == 1 and z >= target) or (who == 0 and z <= target):
                 return x if bounces else None
@@ -396,7 +418,7 @@ class Game:
         if x is None:
             p.target = 0
             return
-        e = ((self.rnd.next() - 128) * err) >> 7
+        e = rnd_times(self.rnd.next(), err)
         # o corpo fica de lado para a bola cair na raquete (direita do corpo)
         p.target = x - 6 * U + e if recv == 0 else x + 6 * U + e
 
@@ -416,16 +438,16 @@ class Game:
             return
         if self.state == 'toss' and self.server == who:
             if b.vh < 0 and b.h <= 14 * U:
-                aim = ((self.rnd.next() - 128) * 24 * U) >> 7
+                aim = rnd_times(self.rnd.next(), 48)            # até ±24 unidades
                 self.serve_hit(who, aim)
                 p.pose, p.swing = 'direita', SWING
             return
         if self.state != 'rally':
             return
         d = p.target - p.x
-        p.x += max(-speed, min(speed, d))
-        z = b.z if who == 0 else TABLE_Z - b.z
-        if self.can_hit(who) and not p.swing and z <= HIT_Z + 2 * U:
+        p.x = max(-CPU_MAX, min(CPU_MAX, p.x + max(-speed, min(speed, d))))
+        z = b.z - TABLE_NEAR if who == 0 else TABLE_FAR - b.z
+        if self.can_hit(who) and not p.swing and z <= HIT_L + 2 * U:
             if self.rnd.next() < miss:
                 p.swing = SWING + 30          # errou: perde a vez
                 p.pose = self.pose_for(p)
@@ -436,7 +458,7 @@ class Game:
             opp = self.you if who == 1 else self.cpu
             aim = -AIM_X if opp.x > 0 else AIM_X
             if self.rnd.next() < 100:
-                aim = ((self.rnd.next() - 128) * AIM_X) >> 7
+                aim = rnd_times(self.rnd.next(), AIM_X >> 7)
             quality = self.rnd.next() & 1 if self.level > 1 else self.rnd.next() & 3
             p.pose = self.pose_for(p)
             self.shoot(who, kind, aim, quality)

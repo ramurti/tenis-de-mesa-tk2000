@@ -98,7 +98,7 @@ class Robo:
         if self.press_at is None:
             if self.hint and g.hint():
                 self.press_at = self.frame + self.rand(*self.reaction)
-            elif g.bounces == 1 and b.vz < 0 and b.z < (20 + self.rand(0, 10)) * U:
+            elif g.bounces == 1 and b.vz < 0 and b.z - M.TABLE_NEAR < (20 + self.rand(0, 10)) * U:
                 self.press_at = self.frame + self.rand(2, 8)
         if self.press_at is not None and self.frame >= self.press_at and not p.swing:
             keys.add('space')

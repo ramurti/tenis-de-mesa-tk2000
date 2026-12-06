@@ -38,7 +38,7 @@ ANCHOR = 140
 
 def proj(x, z, h=0):
     """Unidades do modelo (8.8) -> pixel da tela do TK2000 (280x192), a câmera das maquetes."""
-    zn = z / M.TABLE_Z
+    zn = (z - M.TABLE_NEAR) / (M.TABLE_FAR - M.TABLE_NEAR + M.U)
     s = 1.0 / (1.0 + 0.7 * zn)
     return 140 + (x / M.HALF_W) * 122 * s, -81 + 257 * s - 150 * (h / (76 * M.U)) * s
 

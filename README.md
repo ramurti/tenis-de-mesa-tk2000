@@ -25,61 +25,81 @@ Projeto pessoal, repositório privado.
 | Entrega | `tools/mkct2.py`, `tools/mkdsk.py`, `src/boot.s`, `tools/ct2wav.py` | fita, disco e WAV |
 | Teste sem janela | `tools/harness/run.cpp` | roda o jogo no emulador, aperta teclas, tira capturas |
 
+## Como jogar (a primeira versão, 06/12/2026)
+
+`dist/tenis.dsk` (disco: no emulador, Insert disk e `CALL 49408`) ou `dist/tenis.ct2` (fita: `LOADT`
+e Play; ~85 s num TK2000 de verdade). Ao ligar, o título aparece e o programa monta as imagens
+(~5 s). No título: **1-5** o nível, **D** liga/desliga a dica (o anel na bola; ligada nos níveis 1
+e 2), **V** a velocidade do andar (lenta, normal, rápida), **ESPAÇO** joga.
+
+| No jogo | Tecla |
+|---|---|
+| Andar | ← → (acelera enquanto a seta fica apertada) |
+| Golpe | ESPAÇO (apertar um pouco antes vale); no saque: lança, e de novo para bater |
+| Mirar | ← ou → junto com o golpe |
+| Cortada / bola cortada para trás | ↑ / ↓ junto com o golpe |
+| Dica | D |
+| Pausa | P |
+| Voltar ao título | RETURN |
+
+Com o controle (gamepad) no emulador: a cruz anda e mira, A/B/X/Y são o ESPAÇO.
+
+Regras: sets de 11 com 2 de vantagem, melhor de 3; o saque troca a cada 2 pontos (a cada ponto no
+10-10) e precisa pingar primeiro do seu lado.
+
+`make jogo` monta tudo (`build/tenis.dsk`, `build/tenis.ct2`); `make confere` compara a lógica do
+TK2000 com o modelo.
+
+## Como o programa funciona
+
+- **A lógica** (`src/logic.s`) é a tradução de `tools/modelo.py`, comando por comando: o mesmo
+  estado, a mesma aritmética de 8 e 16 bits, os mesmos números ao acaso. `tools/confere.py` roda os
+  dois lado a lado no py65, com as teclas do jogador de teste (`tools/robo.py`), e compara o estado
+  inteiro a cada quadro: partidas inteiras nos 5 níveis, 0 diferenças. A profundidade z conta a
+  partir da rede (-68 a 69 é a mesa) para caber em 8.8 com sinal.
+- **As imagens** (`tools/mkgfx.py`): os jogadores das maquetes (`tools/jogadores.py`) em pares de
+  pixels; ao ligar, `src/shift.s` monta 7 cópias de cada uma (uma por posição dentro de 2 bytes),
+  com máscara: 22K, as suas sob a ROM ($C200-$F6B5), as do computador e da bola em $0400-$1FBB.
+  `tools/confere_shift.py`: as 98 cópias iguais às do Python. A pose "pronto à esquerda" usa a de
+  esquerda (não coube na memória).
+- **O desenho** (`src/draw.s`): duas páginas; a cada quadro, decide onde fica cada objeto e só
+  apaga (copiando a mesa de $8000) e redesenha os que mudaram nesta página e os que encostam neles.
+  Um quadro custa de ~3.000 ciclos (nada se mexe) a ~40.000 (os dois jogadores e a bola mudando).
+- **O ritmo** (`src/main.s`): sem timer, o programa soma o custo de tudo o que faz (as tabelas de
+  custo de cada cópia vêm de `tools/mkgfx.py`, contadas nas instruções) contra 1/60 s por quadro
+  do jogo; adiantado espera, atrasado não desenha. `tools/ritmo.py` mede no py65, com o jogador de
+  teste no teclado emulado: 60 a 63 quadros do jogo e 46 a 54 desenhos por segundo.
+- **Limites**: o seu jogador anda de -32 a +29 unidades (inteiro na tela), o computador de -50 a 50.
+
 ## Plano
 
 Cada etapa é construída, testada no emulador sem janela e mostrada (capturas, WAVs, fitas) antes
 da próxima. As escolhas de aparência e som são sempre apresentadas como opções A/B/C.
 
 - [x] **0. Projeto**: pastas, ferramentas (cc65, py65, Pillow, o executor sem janela), git.
-- [x] **1. A vista**: **C**, escolhida em 05/12/2026. (a escolha mais importante, define o resto). Maquetes no tamanho e nas cores
-  reais do TK2000 (280×192, 6 cores, limite a cada 7 pixels), `tools/maquete.py` ->
-  `build/vistas.png` (o jogo de MSX usa uma vista do tipo C):
-  - A: **de lado**: a mesa vista de lado, um jogador em cada ponta; a bola só tem distância e
-    altura. A mais simples e a mais legível; sem o efeito de profundidade.
-  - B: **de cima, inclinada** (como o Tennis do TK2000): mesa em pé na tela, um jogador em cima e
-    outro embaixo, a bola com sombra mostrando a altura. Reaproveita mais do Tennis.
-  - C: **por trás do jogador, em perspectiva**: a mesa afunila para o fundo, o adversário menor
-    lá atrás. A mais bonita e a mais cara (contas de perspectiva por tabela).
-- [ ] **2. A aparência**. Jogadores: **A** (corpo inteiro, cheio), escolhido em 06/12/2026;
-  quantos quadros de animação e o placar ficam para depois da etapa 4 (dependem da memória e do
-  tempo de desenho medidos). Cores: **B** (mesa azul, chão preto; você de branco com raquete verde,
-  o computador de vermelho com raquete ciano), escolhida em 06/12/2026. Jogadores:
-  `tools/jogadores.py` -> `build/jogadores.png`. (`tools/cores.py` -> `build/cores.png`; regra do
-  TK2000: linha branca sobre cor só com 2 pixels, alinhada aos pares, senão some ou franja): cores da mesa, da rede, do chão e dos jogadores; o desenho dos jogadores
-  (e quantos quadros de animação: parado, golpe de direita, de esquerda, saque); o placar. Opções
-  A/B/C para cada uma.
-- [ ] **3. A física em Python** (`tools/modelo.py`; jogável: `tools/prototipo.py`; um jogador de
-  teste que joga como uma pessoa, só com as teclas, com reação e erro: `tools/robo.py`, que mede
-  quantos pontos ele ganha em cada nível). Decidido com o dono (06/12/2026): a batida é pela
-  raquete (que troca de lado sozinha); 5 níveis; a dica (anel na bola, Ctrl+N) ligada nos níveis
-  1 e 2 e aparecendo um pouco antes da hora; apertar um pouco antes vale (o golpe ainda pega a
-  bola por alguns quadros); o andar acelera; joystick no protótipo. Sem o modo só-raquete. um modelo do jogo com a mesma aritmética inteira que o 6502 vai
-  usar (8 e 16 bits): gravidade, pingo na mesa, rede, golpe (o momento da batida decide o ângulo;
-  cortada e bola com efeito), fora. Jogável no PC para acertar a sensação antes de ir para o
-  TK2000. É a referência da etapa 5.
-- [ ] **4. O motor de desenho no TK2000**: mesa de fundo, bola, sombra e dois jogadores andando,
-  com troca de página, a 30 ou 60 quadros por segundo. Medido em ciclos por quadro.
-- [ ] **5. A lógica no TK2000**: a física e as regras traduzidas para 6502 e comparadas quadro a
-  quadro com o modelo em Python, no py65, com as mesmas teclas (0 diferenças).
-- [ ] **6. O adversário do computador** (o único adversário): prevê onde a bola vai, anda até lá e escolhe o golpe;
-  níveis pelo tempo de reação e pelo erro.
-- [ ] **7. Regras e placar**: 11 pontos com 2 de vantagem, saque trocando a cada 2 pontos (a cada
-  1 no 10-10), melhor de 3 ou de 5 sets (escolha), troca de lado.
-- [ ] **8. Som**: pingo na mesa, raquete, rede, ponto, fim de set; talvez uma música curta no
-  título. Cada som como WAV de opções A/B/C.
-- [ ] **9. Título e menus**: nível, demonstração quando ninguém joga.
-- [ ] **10. Entrega**: fita que se inicia sozinha, WAV para o TK2000 de verdade, disco com boot
-  próprio, `dist/` com instruções.
-
-## Controles (proposta, a confirmar na etapa 2)
-
-Um jogador contra o computador (decidido em 05/12/2026: sem modo de dois jogadores).
-
-| Ação | Tecla |
-|---|---|
-| Andar | ← → |
-| Golpe | ESPAÇO |
-| Cortada / efeito | ↑ / ↓ junto com o golpe |
+- [x] **1. A vista**: **C** (por trás do jogador, em perspectiva), escolhida em 05/12/2026
+  (`tools/maquete.py` -> `build/vistas.png`).
+- [x] **2. A aparência**: cores **B** (mesa azul, chão preto; você de branco com raquete verde, o
+  computador de vermelho com raquete ciano) e jogadores **A** (corpo inteiro, cheio), escolhidos em
+  06/12/2026 (`tools/cores.py`, `tools/jogadores.py`). Regra do TK2000: branco sobre cor só em
+  pares de pixels alinhados. Falta: o desenho final dos jogadores (hoje os das maquetes) e mais
+  quadros de animação, se couberem.
+- [x] **3. A física em Python** (`tools/modelo.py`, jogável em `tools/prototipo.py`, com controle;
+  `tools/robo.py` mede quantos pontos uma pessoa ganha em cada nível: ~90%, 70%, 55%, 33%, 20%).
+  Decidido com o dono (06/12/2026): a batida é pela raquete (que troca de lado sozinha); 5 níveis;
+  a dica ligada nos níveis 1 e 2, aparecendo um pouco antes da hora; apertar um pouco antes vale;
+  o andar acelera; sem o modo só-raquete.
+- [x] **4. O motor de desenho no TK2000**.
+- [x] **5. A lógica no TK2000**: 0 diferenças contra o modelo.
+- [x] **6. O adversário do computador**: prevê onde a bola vai, anda até lá com erro, às vezes erra
+  ou corta; 5 níveis.
+- [x] **7. Regras e placar**.
+- [ ] **8. Som**: hoje cliques provisórios (raquete, pingo, rede, bipe de ponto). Falta: as opções
+  A/B/C de cada som.
+- [ ] **9. Título e menus**: título com nível, dica e velocidade. Falta: demonstração quando
+  ninguém joga.
+- [ ] **10. Entrega**: fita e disco em `dist/`. Falta: o WAV para o TK2000 de verdade e o teste
+  no aparelho.
 
 ## Riscos
 
@@ -92,7 +112,7 @@ Um jogador contra o computador (decidido em 05/12/2026: sem modo de dois jogador
 - **Cores**: no TK2000 cada grupo de 7 pixels só tem as cores de uma paleta; a bola branca sobre a
   mesa verde ou azul funciona, mas a bola cruzando a rede ou um jogador de outra paleta pode borrar
   a cor. As maquetes da etapa 1 usam as regras de cor do emulador para mostrar isso antes.
-- **Memória**: não é problema (o jogo deve caber em menos de 16 KB).
+- **Memória**: o programa tem 14K; as imagens pré-deslocadas, 22K (montadas ao ligar).
 
 ## Escolhas que o dono do projeto vai fazer
 
