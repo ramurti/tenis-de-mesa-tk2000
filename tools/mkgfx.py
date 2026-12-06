@@ -20,7 +20,8 @@ import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 from maquete import IDX, NAMES, PAIR, RGB, to_tk, show, canvas  # noqa: E402
 from cores import SCHEMES, vista_c  # noqa: E402
-from jogadores import figure, layer, CLEAR  # noqa: E402
+from jogadores import layer, CLEAR  # noqa: E402
+from arte import figure  # noqa: E402  (o desenho final, estilo A: escolhido em 06/12/2026)
 import lz  # noqa: E402
 import modelo as M  # noqa: E402
 
@@ -371,11 +372,14 @@ def main():
         lo = 70 - ((-lim[0] >> 8) * kx >> 6)
         hi = 70 + ((lim[1] >> 8) * kx >> 6)
         assert lo + left >= 0 and hi + right <= 139, '%s sai da tela: %d..%d' % (name, lo + left, hi + right)
-    # onde vão as cópias pré-deslocadas: as suas sob a ROM, o resto em $0400 (livre depois da carga)
-    regions = {'high': [0xC200, 0xF700], 'low': [0x0400, 0x2000]}   # ($F700: a abertura)
+    # onde vão as cópias pré-deslocadas: as do computador em $0400 (livre depois da carga), as suas e
+    # as da bola sob a ROM
+    # (a abertura compactada, em $F700, já foi para a tela quando as imagens são montadas: elas podem
+    # ocupar o lugar dela)
+    regions = {'high': [0xC200, 0xFFF0], 'low': [0x0400, 0x2000]}
     ptrs, expected = [], {}
     for name, top, left, rows, pal in sprites:
-        reg = regions['high'] if name.startswith('you_') else regions['low']
+        reg = regions['low'] if name.startswith('cpu_') else regions['high']
         for s in range(7):
             rec = shift_records(rows, s, pal)
             ptrs.append(reg[0])

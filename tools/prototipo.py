@@ -26,7 +26,8 @@ import pygame  # noqa: E402
 from PIL import Image  # noqa: E402
 from maquete import IDX, NAMES, RGB, to_tk, show  # noqa: E402
 from cores import SCHEMES, vista_c  # noqa: E402
-from jogadores import figure, layer, CLEAR, POSES  # noqa: E402
+from jogadores import layer, CLEAR, POSES  # noqa: E402
+from arte import figure  # noqa: E402
 import modelo as M  # noqa: E402
 from robo import Robo  # noqa: E402
 

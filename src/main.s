@@ -39,7 +39,8 @@ FRAME8      = 5300 / 8      ; um quadro desenhado, fora as imagens (o custo de d
                             ; apagar cada cópia vem de tools/mkgfx.py); medido com tools/ritmo.py
 WAIT8       = 40 / 8        ; uma volta da espera (contada nas instruções: 40 ciclos)
 ABERTURA    = $F700         ; a tela de abertura compactada: um segundo arquivo da fita e do disco,
-                            ; na RAM sob a ROM, depois das imagens pré-deslocadas (cfg/tk2000.cfg)
+                            ; na RAM sob a ROM; vai para a tela antes de as imagens pré-deslocadas
+                            ; serem montadas, que então ocupam o lugar dela (até $FFEF)
 IDLE_DEMO   = 34000         ; voltas do título (~440 ciclos cada): ~15 s
 DEMO_TICKS  = 45 * 60       ; a demonstração dura ~45 s
 DEMO_LEVEL  = 3
@@ -85,6 +86,11 @@ Start:
         txs
         sta     VCOLOR
         sta     RAMSEL              ; a RAM sob a ROM (as imagens): o jogo não usa a ROM
+        lda     #0                  ; a página zero do programa zerada: o carregador (da fita ou do
+        ldx     #$02                ; disco) deixa lixo nela, e uma variável sem valor inicial (o
+:       sta     $00,x               ; `auto` da demonstração) fazia o jogo começar errado
+        inx
+        bne     :-
         lda     #<NoIrq              ; (sem interrupções, mas por garantia)
         sta     $FFFA
         sta     $FFFE

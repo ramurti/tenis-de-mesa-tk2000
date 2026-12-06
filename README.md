@@ -60,7 +60,7 @@ TK2000 com o modelo.
   partir da rede (-68 a 69 é a mesa) para caber em 8.8 com sinal.
 - **As imagens** (`tools/mkgfx.py`): os jogadores das maquetes (`tools/jogadores.py`) em pares de
   pixels; ao ligar, `src/shift.s` monta 7 cópias de cada uma (uma por posição dentro de 2 bytes),
-  com máscara: 22K, as suas sob a ROM ($C200-$F6B5), as do computador e da bola em $0400-$1FBB.
+  com máscara: as suas e as da bola sob a ROM ($C200-$FD09), as do computador em $0400-$1C89.
   `tools/confere_shift.py`: as 98 cópias iguais às do Python. A pose "pronto à esquerda" usa a de
   esquerda (não coube na memória).
 - **O desenho** (`src/draw.s`): duas páginas; a cada quadro, decide onde fica cada objeto e só
@@ -85,8 +85,11 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
 - [x] **2. A aparência**: cores **B** (mesa azul, chão preto; você de branco com raquete verde, o
   computador de vermelho com raquete ciano) e jogadores **A** (corpo inteiro, cheio), escolhidos em
   06/12/2026 (`tools/cores.py`, `tools/jogadores.py`). Regra do TK2000: branco sobre cor só em
-  pares de pixels alinhados. Os jogadores das maquetes ficaram como os desenhos finais (aprovados
-  pelo dono em 06/12/2026).
+  pares de pixels alinhados. O desenho final dos jogadores: estilo **A**
+  (`tools/arte.py`: formas com 4x mais detalhe reduzidas aos pares, cotovelo, orelhas, gola, aro e
+  cabo da raquete, contornos pretos em pares; escolhido em 06/12/2026 entre A limpo, B com contorno
+  e C com uniforme colorido, `build/arte.png`). Para caber, as suas imagens e as da bola ocupam
+  também o lugar da abertura compactada ($F700, já mostrada quando elas são montadas).
 - [x] **3. A física em Python** (`tools/modelo.py`, jogável em `tools/prototipo.py`, com controle;
   `tools/robo.py` mede quantos pontos uma pessoa ganha em cada nível: ~90%, 70%, 55%, 33%, 20%).
   Decidido com o dono (06/12/2026): a batida é pela raquete (que troca de lado sozinha); 5 níveis;
