@@ -39,3 +39,11 @@ dist: build/tenis.ct2 build/tenis.dsk
 	cp build/tenis.ct2 build/tenis.dsk dist/
 	python3 tools/ct2wav.py dist/tenis.ct2 dist/tenis.wav
 	python3 tools/wavcheck.py dist/tenis.wav dist/tenis.ct2
+
+# a versão para gravar vídeos (não é entregue): numa partida comum o computador joga por você
+build/tenis-video.dsk: src/*.s src/macros.inc $(GFX) cfg/tk2000.cfg src/boot.s tools/mkdsk.py
+	ca65 -g -D VIDEO -I src -o build/video.o src/main.s
+	ld65 -C cfg/tk2000.cfg -o build/tenis-video.bin build/video.o
+	python3 tools/mkdsk.py $@ build/tenis-video.bin@4000 4000 build/abertura.lz@F700
+
+video: build/tenis-video.dsk

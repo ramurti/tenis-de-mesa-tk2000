@@ -69,6 +69,7 @@ ticks:      .res 2          ; quadros do jogo (para medir a velocidade)
 idle:       .res 2          ; voltas do título sem tecla (a demonstração começa em IDLE_DEMO)
 demoT:      .res 2          ; quadros da demonstração
 saveLevel:  .res 1
+demo:       .res 1          ; 1: a demonstração do título (o texto, e uma tecla volta ao título)
 saveHint:   .res 1
 
         .code
@@ -272,6 +273,10 @@ DigitAt:
 ; --- a partida ---------------------------------------------------------------------------------
 Play:
         jsr     Setup
+.ifdef VIDEO
+        lda     #1                  ; (só na versão para gravar vídeos, make video: o computador joga
+        sta     auto                ; por você uma partida comum, sem o texto da demonstração)
+.endif
         jmp     GameLoop
 
 ; Demo: a demonstração (o computador joga pelos dois, no nível DEMO_LEVEL, sem a dica), com
@@ -289,6 +294,7 @@ Demo:
         sta     demoT+1
         lda     #1
         sta     auto
+        sta     demo
         jsr     Setup
         ldx     #2
 @txt:   lda     DemoPage,x
@@ -316,6 +322,7 @@ Demo:
 EndDemo:
         lda     #0
         sta     auto
+        sta     demo
         lda     saveLevel
         sta     level
         lda     saveHint
@@ -371,7 +378,7 @@ Setup:
 
 GameLoop:
         jsr     ReadKeys
-        lda     auto                ; a demonstração: qualquer tecla, o fim do tempo ou da partida
+        lda     demo                ; a demonstração: qualquer tecla, o fim do tempo ou da partida
         beq     @play               ; voltam ao título
         lda     keys
         ora     xkeys

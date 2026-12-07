@@ -3,7 +3,9 @@
 por segundo) dentro do monitor da foto do TK2000 (a mesma conta do emulador com a moldura,
 WindowSDL.cpp; de tools/filme/compor.py do porte do VisiCalc), com o som (-a), em trechos.
 
-    build/run dist/tenis.dsk -t 72 -V build/video/raw.rgb -a 0:72:build/video/som.wav
+    make video     (build/tenis-video.dsk: numa partida comum o computador joga por você)
+    build/run build/tenis-video.dsk -t 95 -k 11:0.2:3 -k 12.7:0.2:space \
+        -V build/video/raw.rgb -a 0:95:build/video/som.wav
     .venv/bin/python tools/filme.py build/video/raw.rgb build/video/som.wav SAIDA.mp4 T0-T1 [T0-T1...]
 
 Cada trecho (em segundos) entra com meio segundo de escurecer no começo e no fim.
