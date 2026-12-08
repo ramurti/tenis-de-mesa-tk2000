@@ -188,10 +188,12 @@ def main():
                 r = 3 * SCALE * (sy / 176)
                 pygame.draw.ellipse(screen, (0, 0, 0), (sx * SCALE - r * 1.4, sy * SCALE - r * 0.6, r * 2.8, r * 1.2))
             bx, by = proj(b.x, b.z, b.h)
-            r = max(SCALE, 3 * SCALE * (by / 176) ** 0.5)
+            r = max(SCALE, 3 * SCALE * (proj(b.x, b.z, 0)[1] / 176) ** 0.5)   # pela distância
             pygame.draw.circle(screen, (255, 255, 255), (bx * SCALE, by * SCALE), r)
             if hint_on() and game.hint():
                 pygame.draw.circle(screen, (32, 176, 176), (bx * SCALE, by * SCALE), r + 4 * SCALE, 2 * SCALE)
+                if b.h > 18 * M.U:      # alta o bastante para a cortada: o segundo anel
+                    pygame.draw.circle(screen, (32, 176, 176), (bx * SCALE, by * SCALE), r + 8 * SCALE, 2 * SCALE)
         ux, _ = proj(game.you.x, M.YOU_Z)
         screen.blit(you_spr[game.you.pose], ((ux - ANCHOR) * SCALE, 0))
         pygame.draw.rect(screen, (0, 0, 0), (0, 0, 280 * SCALE, 15 * SCALE))

@@ -102,6 +102,11 @@ da próxima. As escolhas de aparência e som são sempre apresentadas como opç�
   longe demais para o lado (as curtas e anguladas, sobretudo a cortada para trás), mira mais para o
   meio (antes, 1-4% das bolas boas dele eram impossíveis de alcançar; agora nenhuma em 3780 testes).
 - [x] **7. Regras e placar**.
+- **A cortada** (08/12/2026): a bola muda de tamanho pela distância (antes era pela linha da
+  tela, e uma bola alta perto de você parecia menor); com a dica ligada, um segundo anel mostra que
+  a bola está alta o bastante para a cortada (`b.h > 18` unidades); as instruções explicam a
+  cortada, e a ↓ passou a ser "bola com efeito para trás". Só o desenho e o texto mudaram: a lógica
+  é a mesma.
 - **O jogo é justo?** (`tools/justo.py`, 06/12/2026): o jogador de teste jogou 6 partidas por nível;
   para cada bola boa do computador, conferiu se dava para alcançá-la a partir de onde você estava
   quando ele bateu, reagindo em 10 quadros (o tempo de uma pessoa): 100% em todos os níveis (2.937

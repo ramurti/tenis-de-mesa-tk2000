@@ -63,8 +63,8 @@ AS TECLAS NO JOGO
   ← →             andar (devagar com um toque; segurando, acelera)
   ESPAÇO          bater na bola
   ← ou → + ESPAÇO a bola vai para esse lado
-  ↑ + ESPAÇO      cortada: uma bola rápida (só numa bola alta)
-  ↓ + ESPAÇO      bola cortada para trás: mais lenta e baixa
+  ↑ + ESPAÇO      cortada: uma bola rápida e funda (só numa bola alta: veja A CORTADA)
+  ↓ + ESPAÇO      bola com efeito para trás: mais lenta e baixa
   D               liga ou desliga a dica
   P               pausa (P de novo continua)
   RETURN          volta para a tela de título
@@ -101,12 +101,35 @@ COMO REBATER
   ela cai mais perto da rede.
 
 
+A CORTADA
+---------
+
+A cortada é a batida mais forte: a bola atravessa a mesa bem mais rápido, cai funda do lado do
+computador e acelera no pingo. Para cortar:
+
+- Segure ↑ e aperte ESPAÇO. O ↑ tem de estar apertado no instante em que a raquete pega a
+  bola (se você apertou ESPAÇO um pouco antes, continue segurando o ↑).
+- A bola tem de estar alta: mais de uns 36 cm acima da mesa quando você bate. Numa bola baixa
+  o ↑ não faz nada, e sai uma batida normal.
+- Segure também ← ou → para mandar a cortada para esse lado.
+
+Como saber se a bola está alta: olhe a distância entre a bola e a sombra preta dela na mesa.
+Quanto maior a distância quando a bola chega perto de você, mais alta ela está. O tamanho da
+bola não diz a altura: ela só cresce conforme chega mais perto. Com a dica ligada, um segundo
+anel aparece em volta do primeiro quando dá para cortar (veja A DICA).
+
+As bolas altas costumam vir das bolas lentas, com efeito para trás, do computador, e das bolas
+curtas que pingam perto da rede.
+
+
 A DICA
 ------
 
 Com a dica ligada, um anel branco aparece em volta da bola um pouco antes da hora de bater,
 quando a sua raquete está no caminho dela. Apertar ESPAÇO assim que o anel aparece acerta a
 bola. Se o anel não aparece, a raquete não está no lugar: ande.
+
+Se aparecem DOIS anéis, a bola está alta o bastante para a cortada: segure ↑ ao bater.
 
 
 NÍVEIS

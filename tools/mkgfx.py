@@ -123,6 +123,9 @@ BALL_SMALL = ['W', 'W', 'W']
 SHADOW_BIG = ['.KKK.', 'KKKKK', '.KKK.']
 SHADOW_SMALL = ['KKK', 'KKK']
 RING = ['..WWWW..', '.W....W.', 'W......W', 'W......W', 'W......W', 'W......W', '.W....W.', '..WWWW..']
+# o segundo anel (com a dica: a bola alta o bastante para a cortada), em volta do primeiro
+RING2 = ['....WWWW....', '..WW....WW..', '.W........W.', 'W..........W', 'W..........W', 'W..........W',
+         'W..........W', 'W..........W', 'W..........W', '.W........W.', '..WW....WW..', '....WWWW....']
 
 
 def shift_records(top_rows, s, pal):
@@ -358,7 +361,8 @@ def main():
         top, left, rows = player_sprite(CPU_SCALE, cpu_feet, COL['cpu'], COL['cpu_p'], pose, True)
         sprites.append(('cpu_' + pose, top, left, rows, 1))
     for name, art in (('ball_big', BALL_BIG), ('ball_mid', BALL_MID), ('ball_small', BALL_SMALL),
-                      ('shadow_big', SHADOW_BIG), ('shadow_small', SHADOW_SMALL), ('ring', RING)):
+                      ('shadow_big', SHADOW_BIG), ('shadow_small', SHADOW_SMALL), ('ring', RING),
+                      ('ring2', RING2)):
         top, left, rows = small_sprite(art)
         sprites.append((name, top, left, rows, 0))
 
@@ -379,7 +383,7 @@ def main():
     regions = {'high': [0xC200, 0xFFF0], 'low': [0x0400, 0x2000]}
     ptrs, expected = [], {}
     for name, top, left, rows, pal in sprites:
-        reg = regions['low'] if name.startswith('cpu_') else regions['high']
+        reg = regions['low'] if name.startswith('cpu_') or name == 'ring2' else regions['high']
         for s in range(7):
             rec = shift_records(rows, s, pal)
             ptrs.append(reg[0])
@@ -406,6 +410,12 @@ def main():
         out.append('TITLE_%s = %d' % (k.upper(), v))
     out.append('TITLE_COL = %d' % TITLE_COL)
     out.append('ZI_YOU = %d' % ((M.YOU_Z >> 8) + 128))
+    # o tamanho da bola e da sombra pela distância (z, unidades): onde a mesa passa das linhas 130,
+    # 90 e 110 da tela (antes o tamanho vinha da linha da bola, e uma bola alta perto de você
+    # parecia menor)
+    sy0 = tabs[0]
+    for name, row in (('Z_BALL_BIG', 130), ('Z_BALL_MID', 90), ('Z_SHADOW_BIG', 110)):
+        out.append('%s = %d' % (name, max(zi - 128 for zi in range(256) if sy0[zi] >= row)))
     out.append('ZI_CPU = %d' % ((M.CPU_Z >> 8) + 128))
     out.append('HIGH_END = $%04X' % regions['high'][0])
     out.append('LOW_END = $%04X' % regions['low'][0])

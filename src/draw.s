@@ -5,12 +5,13 @@
 PAGE1       = $C054
 PAGE2       = $C055
 COPY_OFF    = $60           ; byte alto da linha na página 1 + $60 = a mesma linha na cópia ($8000)
-SLOTS       = 5             ; os objetos: o computador, a sombra, a bola, o anel, você
+SLOTS       = 6             ; os objetos: o computador, a sombra, a bola, o anel, o segundo anel, você
 SL_CPU      = 0
 SL_SHADOW   = 1
 SL_BALL     = 2
 SL_RING     = 3
-SL_YOU      = 4
+SL_RING2    = 4             ; com a dica: a bola alta o bastante para a cortada
+SL_YOU      = 5
 
         .zeropage
 dst:        .res 2
@@ -356,11 +357,13 @@ DrawFrame:
         sta     nOn + SL_SHADOW
         sta     nOn + SL_BALL
         sta     nOn + SL_RING
+        sta     nOn + SL_RING2
         lda     blive
         bne     @ball
         lda     state
         cmp     #ST_POINT
-        bcs     @you
+        bcc     @ball
+        jmp     @you
 @ball:  jsr     OverTable
         bcc     @noshadow
         lda     bx+1
@@ -369,10 +372,13 @@ DrawFrame:
         jsr     Project
         lda     #SL_SHADOW
         sta     slot
-        lda     scrY
-        ldx     #SPR_SHADOW_BIG
-        cmp     #110
-        bcs     :+
+        ldx     #SPR_SHADOW_BIG     ; o tamanho pela distância: grande até Z_SHADOW_BIG
+        lda     bz+1
+        sec
+        sbc     #<(Z_SHADOW_BIG + 1)
+        bvc     *+4
+        eor     #$80
+        bmi     :+
         ldx     #SPR_SHADOW_SMALL
 :       stx     oid
         jsr     SmallObj
@@ -385,13 +391,20 @@ DrawFrame:
         sta     slot
         lda     scrY+1
         bne     @ring
-        lda     scrY
-        ldx     #SPR_BALL_BIG
-        cmp     #130
-        bcs     :+
+        ldx     #SPR_BALL_BIG       ; o tamanho pela distância, não pela linha da tela (uma bola
+        lda     bz+1                ; alta perto de você não fica menor)
+        sec
+        sbc     #<(Z_BALL_BIG + 1)
+        bvc     *+4
+        eor     #$80
+        bmi     :+
         ldx     #SPR_BALL_MID
-        cmp     #90
-        bcs     :+
+        lda     bz+1
+        sec
+        sbc     #<(Z_BALL_MID + 1)
+        bvc     *+4
+        eor     #$80
+        bmi     :+
         ldx     #SPR_BALL_SMALL
 :       stx     oid
         jsr     SmallObj
@@ -405,6 +418,12 @@ DrawFrame:
         lda     #SL_RING
         sta     slot
         lda     #SPR_RING
+        sta     oid
+        jsr     SmallObj
+        blei    bh, 18 * U, @you    ; alta o bastante para a cortada (↑ + ESPAÇO): o segundo anel
+        lda     #SL_RING2
+        sta     slot
+        lda     #SPR_RING2
         sta     oid
         jsr     SmallObj
 @you:   lda     #SL_YOU
